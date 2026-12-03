@@ -10,6 +10,12 @@
   Scope: does nothing unless the session's working directory is at or under
   the work root. The hook is registered in user settings, so it would
   otherwise fire for every unrelated project on this machine.
+
+  Opt-in: a session that is not recording (see worklog-record.ps1) gets only
+  a notice telling the user how to start - no log is loaded into it. A
+  session that is recording (e.g. resumed) is told where its log file is.
+  Output is hook JSON: systemMessage is shown to the user, additionalContext
+  goes to Claude.
 #>
 $ErrorActionPreference = 'SilentlyContinue'
 . (Join-Path $PSScriptRoot '..\lib\hooks-common.ps1')
@@ -21,6 +27,40 @@ $cwd = if ($hook -and $hook.cwd) { $hook.cwd } else { (Get-Location).Path }
 if (-not (Test-WorkScope $cwd)) { exit 0 }
 
 if (-not (Test-Path $Root)) { exit 0 }
+
+$sid = if ($hook) { [string]$hook.session_id } else { '' }
+if (-not $sid) { exit 0 }      # no id, nothing can be recorded or named
+
+Remove-StaleSessionState
+
+function Write-HookResult([string]$UserMessage, [string]$ClaudeContext) {
+  [ordered]@{
+    systemMessage      = $UserMessage
+    hookSpecificOutput = [ordered]@{
+      hookEventName     = 'SessionStart'
+      additionalContext = $ClaudeContext
+    }
+  } | ConvertTo-Json -Depth 5 -Compress
+}
+
+$short     = Get-SessionShortId $sid
+$recordCmd = "powershell -NoProfile -File `"$Root\scripts\worklog-record.ps1`" -SessionId $sid"
+
+if (-not (Test-SessionRecording $sid)) {
+  Write-HookResult `
+    ">>> WORKLOG: NOT RECORDING this session. Say ""record this session"" to start. <<<" `
+    ("Worklog: this session ($short) is NOT being recorded. If the user asks to record it " +
+     "(e.g. ""record this session""), run: $recordCmd - and echo its output line. " +
+     "Do not otherwise bring up the worklog, and do not write worklog files for this session.")
+  exit 0
+}
+
+# Recording (a resumed session, or one switched on earlier): refresh the
+# marker so stale-state cleanup leaves it alone, and find its log file.
+(Get-Item (Get-RecordingMarker $sid)).LastWriteTime = Get-Date
+$logFile = Get-ChildItem (Join-Path $Root "*\session-$short.md") |
+           Sort-Object FullName -Descending | Select-Object -First 1
+$logPath = if ($logFile) { $logFile.FullName } else { '(no file yet - created at the first checkpoint)' }
 
 # Watermark that /work-checkout appends to the inbox when it consolidates.
 $ConsolidatedMarker = '<!-- consolidated'
@@ -103,14 +143,11 @@ else {
   }
 }
 
-if (-not $out.Count) { exit 0 }
-
 $out += ""
 $out += "_Worklog root: $Root - append ad-hoc notes with scripts\worklog-append.ps1_"
 # Printed so /work-checkpoint can name this session's file even when the
 # session id is not otherwise visible.
-if ($hook -and $hook.session_id) {
-  $out += "_This session's worklog id: $(Get-SessionShortId $hook.session_id)_"
-}
-Write-Output ($out -join "`r`n")
+$out += "_This session IS being recorded. Worklog id: $short - log file: $($logPath)_"
+
+Write-HookResult ">>> WORKLOG: RECORDING this session ($short). Log: $logPath <<<" ($out -join "`r`n")
 exit 0

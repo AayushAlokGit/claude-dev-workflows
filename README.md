@@ -32,6 +32,9 @@ found and what is blocking*.
   commits) at session end and before compaction. A `Stop` hook asks for a
   narrative checkpoint every ~60 min, and only when work has actually happened.
   Capturing notes doesn't depend on anyone remembering.
+- **Opt-in per session.** Nothing is recorded until you say "record this
+  session" (or run `/work-checkpoint`). A status line always shows whether the
+  session is being recorded, and if so, its log file.
 - **Safe with parallel sessions.** The shared inbox is append-only behind a
   file lock. Each session's notes go in its own file, and `/work-checkout`
   merges them by ticket.

@@ -19,6 +19,8 @@ $sid   = $hook.session_id
 $event = $hook.hook_event_name
 if (-not $cwd -or -not (Test-Path $cwd)) { exit 0 }
 if (-not (Test-WorkScope $cwd)) { exit 0 }
+# Opt-in: only sessions the user chose to record (see worklog-record.ps1).
+if (-not (Test-SessionRecording $sid)) { exit 0 }
 
 $short = Get-SessionShortId $sid
 $date  = Get-Date -Format 'yyyy-MM-dd'

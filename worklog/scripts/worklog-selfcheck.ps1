@@ -35,7 +35,7 @@ Write-Output ("Worklog root: $Worklog")
 Write-Output ("-" * 78)
 
 # --- files -------------------------------------------------------------------
-foreach ($s in 'worklog-append.ps1','worklog-context.ps1','worklog-session-facts.ps1','worklog-checkpoint-gate.ps1') {
+foreach ($s in 'worklog-append.ps1','worklog-context.ps1','worklog-session-facts.ps1','worklog-checkpoint-gate.ps1','worklog-record.ps1','worklog-statusline.ps1') {
   Check "script: $s" (Test-Path (Join-Path $Worklog "scripts\$s")) ''
 }
 Check "shared library" (Test-Path (Join-Path $Worklog 'lib\hooks-common.ps1')) 'lib\hooks-common.ps1'
@@ -87,6 +87,13 @@ if (-not $sj) {
       }
     }
     Check "hook: $e" $ok $(if ($ok) { "registered, $want found" } else { "no command pointing at scripts\$want in this worklog - run install.ps1 -RegisterHooks" })
+  }
+  # Optional: another status line may already be in use.
+  $sl = [string]$sj.statusLine.command
+  if ($sl -and $sl.ToLower().Contains((Join-Path $Worklog 'scripts\worklog-statusline.ps1').ToLower())) {
+    Check "status line (recording state)" $true 'worklog-statusline.ps1'
+  } else {
+    Info "status line (recording state)" $(if ($sl) { 'another status line is set - recording state shows only at session start' } else { 'not set - run install.ps1 -RegisterHooks' })
   }
 }
 

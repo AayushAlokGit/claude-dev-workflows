@@ -139,9 +139,13 @@ Everything lives under one folder, including the scripts.
     worklog-session-facts.ps1  hook: record mechanical facts for a session
     worklog-context.ps1      hook: print today's log into a starting session
     worklog-checkpoint-gate.ps1  hook: ask for a checkpoint when due
+    worklog-record.ps1       turn recording on for one session (opt-in)
+    worklog-statusline.ps1   status line: recording or not, and the log file
     worklog-selfcheck.ps1    verify the whole system is wired up (read-only)
   .state\
+    recording-<session>        marker: this session is recorded
     checkpoint-<session>.json  last checkpoint time and commit, per session
+                               (both removed after 14 days untouched)
   2026-01-15\
     inbox.md                 ad-hoc notes + TODOs, shared, append-only
     session-<id>.md          per-session ticket notes and facts
@@ -214,6 +218,20 @@ is no evidence to read, so time alone decides. The interval is
 value as an open question and record how it feels in `IMPROVEMENTS.md`.
 
 Hooks record only what a script can be certain of. They never interpret.
+
+**Recording is opt-in, per session.** A session in scope is recorded only once
+its marker `.state\recording-<session>` exists. `worklog-record.ps1` creates
+the marker when the user says "record this session", and `/work-checkpoint`
+does the same. Until then:
+- `SessionEnd`, `PreCompact` and `Stop` do nothing
+- `SessionStart` loads no log and only tells the user how to start
+- the status line (`worklog-statusline.ps1`) shows a bold **NOT RECORDING**
+  banner with that instruction for the whole session
+
+Once the session is recording, the status line shows **RECORDING** and the
+session's log file, and `SessionStart` does the same for a resumed session,
+which keeps its id and so its marker. This lets the work root be broad (even
+the Desktop) without logging every quick, unrelated session.
 
 They are registered in **user settings** (`~\.claude\settings.json`) by
 `install.ps1 -RegisterHooks`, because Claude Code reads `.claude\settings.json`
@@ -396,6 +414,13 @@ because Claude Code has not been restarted since they were registered.
   unrecorded. It is config, not code, because the right value is empirical.
 - **No salvage script for compaction** — one was built and cut as
   overengineering. Revisit only if a day's work is actually lost that way.
+- **Recording opt-in per session, with a status line** — with a broad work
+  root, recording every session filled checkout with noise, interrupted
+  unrelated sessions with checkpoint requests and loaded the log into each
+  one. Disk use was never the problem; it is a few KB a day. A hook cannot ask
+  a question, so the choice is shown as a notice instead (asking at every
+  session start was rejected as nagging). The notice lives in the status line
+  so it stays visible for the whole session.
 - **Scripts read config at runtime; only docs and skills use placeholders** —
   scripts derive every path from their own location, so the installer never
   has to rewrite code.

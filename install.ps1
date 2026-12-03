@@ -150,9 +150,21 @@ if ($systems -contains 'worklog') {
       else { $settings.hooks | Add-Member -NotePropertyName $event -NotePropertyValue $groups }
       $added++
     }
+    # Status line: always shows whether this session is being recorded. Never
+    # replaces a status line the user already has.
+    $slCmd = Get-HookCommand 'worklog-statusline.ps1'
+    $slNote = ''
+    if (-not $settings.statusLine) {
+      $settings | Add-Member -NotePropertyName statusLine -NotePropertyValue ([pscustomobject]@{ type = 'command'; command = $slCmd })
+      $slNote = 'status line added'
+    } elseif ($settings.statusLine.command -ne $slCmd) {
+      $slNote = "status line NOT changed (you already have one) - to see recording state, point it at: $slCmd"
+    } else { $slNote = 'status line already set' }
+
     [IO.File]::WriteAllText($settingsPath, ($settings | ConvertTo-Json -Depth 32), $utf8)
     Write-Output ''
     Write-Output "Hooks: $added added to $settingsPath$(if (Test-Path "$settingsPath.bak") { ' (backup: settings.json.bak)' })"
+    Write-Output "       $slNote"
   } else {
     $snippet = [ordered]@{}
     foreach ($event in $hookScripts.Keys) {

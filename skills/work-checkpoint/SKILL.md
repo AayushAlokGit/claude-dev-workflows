@@ -24,6 +24,19 @@ characters of this session's UUID. Find the UUID, in this order:
 This file belongs to this session alone, so edit it freely. Never edit another
 session's file.
 
+**Recording is opt-in.** Before writing, make sure this session is recording
+(running `/work-checkpoint` counts as choosing to record it). Use the full
+session UUID:
+
+```
+powershell -NoProfile -File "{{WORKLOG_ROOT}}\scripts\worklog-record.ps1" -SessionId <full session uuid>
+```
+
+It is safe to re-run, and it prints the session's log file. Echo that line.
+Without this step the hooks keep ignoring the session, so its facts would
+never be recorded and no checkpoints would be asked for. If the session id is
+unknown (`manual`), skip this step.
+
 ## What to write
 
 One `###` block per ticket. **Update the existing block in place** if the ticket

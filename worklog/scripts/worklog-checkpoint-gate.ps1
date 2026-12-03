@@ -9,6 +9,7 @@
   Gates, in order of cost - cheapest first:
     1. stop_hook_active   - already inside a Stop hook; never recurse
     2. scope              - session must be at or under the work root
+    2b. opt-in            - session must be recording (worklog-record.ps1)
     3. interval           - checkpointIntervalMinutes since the last checkpoint
     4. evidence of work   - new commits, or uncommitted changes
 
@@ -35,6 +36,9 @@ if (-not $cwd -or -not (Test-Path $cwd)) { exit 0 }
 
 # 2. Only sessions under the work root.
 if (-not (Test-WorkScope $cwd)) { exit 0 }
+
+# 2b. Opt-in: never ask an unrecorded session for a checkpoint.
+if (-not (Test-SessionRecording $sid)) { exit 0 }
 
 # Read the interval only after the cheap gates, so unrelated sessions never
 # pay for a file read. A missing or non-positive value falls back to the default.

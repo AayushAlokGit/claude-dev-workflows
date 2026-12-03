@@ -76,6 +76,42 @@ function Get-SessionShortId {
 }
 
 <#
+  Recording is opt-in, per session. A session is recorded only once its marker
+  <worklog>\.state\recording-<short id> exists; worklog-record.ps1 creates it
+  when the user asks ("record this session", or /work-checkpoint). Without the
+  marker the facts and checkpoint hooks do nothing, so a work root as broad as
+  the Desktop does not fill the log with every quick unrelated session.
+
+  A resumed session keeps its session id, so its marker - and its recording -
+  carry over.
+#>
+function Get-RecordingMarker {
+    param([string]$SessionId)
+    Join-Path (Join-Path (Get-WorklogRoot) '.state') ('recording-' + (Get-SessionShortId $SessionId))
+}
+
+function Test-SessionRecording {
+    param([string]$SessionId)
+    if (-not $SessionId) { return $false }
+    return (Test-Path (Get-RecordingMarker $SessionId))
+}
+
+<#
+  Removes per-session state (recording markers, checkpoint timers) untouched
+  for $Days days. Called once per session start - cheap, and keeps .state from
+  growing forever. A recorded session that is resumed refreshes its marker.
+#>
+function Remove-StaleSessionState {
+    param([int]$Days = 14)
+    $dir = Join-Path (Get-WorklogRoot) '.state'
+    if (-not (Test-Path $dir)) { return }
+    $cut = (Get-Date).AddDays(-$Days)
+    Get-ChildItem $dir -File -ErrorAction SilentlyContinue |
+        Where-Object { $_.LastWriteTime -lt $cut } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+}
+
+<#
   Reads <work root>\workflows.config.json (written by install.ps1, same shape
   as config.example.json). Returns $null when the file is missing or not valid
   JSON, so every caller must fall back to a default - config is a convenience,
