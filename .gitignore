@@ -1,0 +1,5 @@
+# Your filled-in config holds your company's IDs - keep it out of the repo.
+my-config.json
+*.local.json
+workflows.config.json
+CONTRACT.tmp.md

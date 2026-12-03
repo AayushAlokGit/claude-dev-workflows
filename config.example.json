@@ -1,0 +1,22 @@
+{
+  "userName": "Alex",
+  "workRoot": "C:\\Users\\alex\\work\\acme",
+  "repos": [
+    { "name": "api", "role": "backend services, database, crons" },
+    { "name": "web", "role": "customer-facing web app" },
+    { "name": "mobile", "role": "iOS/Android app" }
+  ],
+  "ticketPrefix": "PROJ",
+  "tracker": {
+    "type": "jira",
+    "siteUrl": "https://acme.atlassian.net",
+    "cloudId": "00000000-0000-0000-0000-000000000000"
+  },
+  "github": { "org": "acme" },
+  "notion": {
+    "databaseUrl": "",
+    "dataSourceId": ""
+  },
+  "impactTerms": "customer, revenue or staff-time",
+  "checkpointIntervalMinutes": 60
+}

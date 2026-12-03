@@ -1,0 +1,92 @@
+<#
+  Shared helpers for Claude Code hook scripts across the work workflows.
+
+  Hooks are registered in user settings (~\.claude\settings.json), so they fire
+  for EVERY session on this machine, including unrelated projects. Every hook
+  must therefore check its own scope. That check lives here so it is written
+  once and behaves identically everywhere.
+
+  Lives at worklog\lib\ so the whole system stays under one folder. Usage from
+  a script in worklog\scripts\:
+
+      . (Join-Path $PSScriptRoot '..\lib\hooks-common.ps1')
+
+      $hook = Read-HookInput
+      if (-not $hook) { exit 0 }
+      if (-not (Test-WorkScope $hook.cwd)) { exit 0 }
+
+  Adjust the relative path to match where the calling script sits.
+#>
+
+# The work root - two levels up from worklog\lib. Derived from this file's own
+# location, so moving the whole folder needs no edits anywhere.
+function Get-WorkRoot {
+    Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
+}
+
+# <work root>\worklog
+function Get-WorklogRoot {
+    Split-Path $PSScriptRoot -Parent
+}
+
+<#
+  True when $Path is the work root itself or anything beneath it.
+
+  Compares whole path segments, not a bare prefix: a sibling folder such as
+  "acme-archive" next to "acme" starts with the same characters but is not
+  inside the work root, and a plain StartsWith would wrongly match it.
+#>
+function Test-WorkScope {
+    param([string]$Path)
+
+    if (-not $Path) { return $false }
+
+    $sep   = [IO.Path]::DirectorySeparatorChar
+    $base  = (Get-WorkRoot).TrimEnd($sep)
+    # Hook payloads may use forward slashes; normalise before comparing.
+    $norm  = $Path.Replace('/', $sep).TrimEnd($sep)
+
+    return ($norm -eq $base) -or
+           $norm.StartsWith($base + $sep, [StringComparison]::OrdinalIgnoreCase)
+}
+
+<#
+  Reads the hook's JSON payload from stdin. Returns $null on empty or malformed
+  input so the caller can exit quietly - a hook must never fail the session it
+  is attached to.
+#>
+function Read-HookInput {
+    try {
+        $raw = [Console]::In.ReadToEnd()
+        if (-not $raw) { return $null }
+        return $raw | ConvertFrom-Json
+    } catch {
+        return $null
+    }
+}
+
+<#
+  Short, filename-safe form of a session id, used to name per-session files.
+#>
+function Get-SessionShortId {
+    param([string]$SessionId)
+
+    if (-not $SessionId) { return 'unknown' }
+    return $SessionId.Substring(0, [Math]::Min(8, $SessionId.Length))
+}
+
+<#
+  Reads <work root>\workflows.config.json (written by install.ps1, same shape
+  as config.example.json). Returns $null when the file is missing or not valid
+  JSON, so every caller must fall back to a default - config is a convenience,
+  never a reason for a hook to fail.
+#>
+function Get-WorkflowsConfig {
+    $path = Join-Path (Get-WorkRoot) 'workflows.config.json'
+    if (-not (Test-Path $path)) { return $null }
+    try {
+        return (Get-Content $path -Raw -Encoding utf8 | ConvertFrom-Json)
+    } catch {
+        return $null
+    }
+}
