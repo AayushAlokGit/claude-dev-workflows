@@ -115,7 +115,7 @@ happen and you pass ticket keys by hand. The tickets below are fictional.
 | 9:30 | You read `plan.md` in about 5 minutes instead of researching all morning, and message the PM | — |
 | 14:00 | The PM answers. You implement option A: the plan names the exact files, the deferred siblings and the test steps | — |
 | 15:30 | `/work-checkpoint` records what you did, and its `Evidence:` links the plan | worklog |
-| 18:30 | `/work-checkout` merges the day into `daily\<date>.md`. The blocker is resolved, and the TODO becomes tomorrow's `Next: open PR` | worklog |
+| 18:30 | `/work-eod` merges the day into `daily\<date>.md`. The blocker is resolved, and the TODO becomes tomorrow's `Next: open PR` | worklog |
 | next day | Standup now says something concrete ("PR ready, waiting on QA") | worklog |
 | a week later | The PR merges. `/ticket-retro PROJ-1234` reads the plan, that week's worklog entries and the PR. It records what the plan missed (e.g. "said S, took 2 days: the renew-now button needed the same change"), puts the lesson in `_wiki\`, and marks the plan `shipped` | tickets |
 

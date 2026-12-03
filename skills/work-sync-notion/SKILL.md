@@ -1,6 +1,6 @@
 ---
 name: work-sync-notion
-description: Push a consolidated daily work log to a Notion "Daily Work Log" database. Looks for the consolidated file produced by /work-checkout; if it does not exist, does nothing. Use when the user types /work-sync-notion or asks to sync the worklog to Notion.
+description: Push a consolidated daily work log to a Notion "Daily Work Log" database. Looks for the consolidated file produced by /work-eod; if it does not exist, does nothing. Use when the user types /work-sync-notion or asks to sync the worklog to Notion.
 ---
 
 # Sync to Notion
@@ -30,7 +30,7 @@ argument (e.g. `/work-sync-notion 2026-01-15`) to backfill.
 
 **If the file does not exist, do nothing.** Say:
 
-> No consolidated log for `<date>` — run `/work-checkout` first.
+> No consolidated log for `<date>` — run `/work-eod` first.
 
 Do not build one from the raw session files. Do not sync a partial day. This
 skill only ever mirrors what checkout has already produced.

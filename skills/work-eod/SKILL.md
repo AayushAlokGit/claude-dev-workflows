@@ -1,5 +1,5 @@
 ---
-name: work-checkout
+name: work-eod
 description: End-of-day checkout. Merges today's session worklog files into one consolidated daily log, reconciles open TODOs, and produces a summary to post at checkout. Purely local - never calls Notion or the tracker.
 ---
 
@@ -91,7 +91,7 @@ Write `<root>\daily\<YYYY-MM-DD>.md`:
 - PROJ-1240: remaining two import formats
 ```
 
-Rewrite the file if it already exists — running `/work-checkout` twice must not
+Rewrite the file if it already exists — running `/work-eod` twice must not
 duplicate anything.
 
 ### 6. Watermark the inbox

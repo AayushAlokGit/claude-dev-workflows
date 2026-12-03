@@ -2,7 +2,7 @@
   Runs from the SessionStart hook. Prints the day's authoritative record so
   every session - in any repo - opens knowing the day.
 
-  Precedence: once /work-checkout has consolidated today, that log wins and
+  Precedence: once /work-eod has consolidated today, that log wins and
   the inbox is shown only for notes captured since. A consolidated inbox is a
   superseded draft - printing it beside the log invites acting on TODOs the
   checkout already reconciled or dropped.
@@ -62,7 +62,7 @@ $logFile = Get-ChildItem (Join-Path $Root "*\session-$short.md") |
            Sort-Object FullName -Descending | Select-Object -First 1
 $logPath = if ($logFile) { $logFile.FullName } else { '(no file yet - created at the first checkpoint)' }
 
-# Watermark that /work-checkout appends to the inbox when it consolidates.
+# Watermark that /work-eod appends to the inbox when it consolidates.
 $ConsolidatedMarker = '<!-- consolidated'
 
 function Get-InboxEntriesSinceCheckout {

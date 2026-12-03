@@ -94,7 +94,7 @@ function Install-Tree($srcRoot, $dstRoot) {
 }
 
 $systems = if ($Only -eq 'all') { @('worklog','tickets') } else { @($Only) }
-$skillSets = @{ worklog = @('work-checkpoint','work-checkout','work-standup','work-sync-notion');
+$skillSets = @{ worklog = @('work-checkpoint','work-eod','work-standup','work-sync-notion');
                 tickets = @('ticket-plan','ticket-retro') }
 
 Write-Output ''

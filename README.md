@@ -5,7 +5,7 @@ use on a real product team and were then rewritten to fit any company.
 
 | System | What it does for you | You type |
 | --- | --- | --- |
-| **Worklog** | Writes the day down while you work, so standup and end-of-day checkout become a paste rather than an effort to remember | `/work-checkpoint` · `/work-checkout` · `/work-standup` · `/work-sync-notion` |
+| **Worklog** | Writes the day down while you work, so standup and end-of-day checkout become a paste rather than an effort to remember | `/work-checkpoint` · `/work-eod` · `/work-standup` · `/work-sync-notion` |
 | **Ticket workflow** | Turns a JIRA ticket into a short, **verified** `plan.md` before you write code, then learns from what actually shipped | `/ticket-plan PROJ-1234` · `/ticket-retro PROJ-1234` |
 
 They work alone or together. Installed together, the worklog tells the ticket
@@ -14,7 +14,7 @@ found and what is blocking*.
 
 ```
             ┌──────────────────────── WORKLOG ────────────────────────┐
- you work ─►│ hooks + checkpoints ─► session notes ─► /work-checkout  │─► daily log ─► /work-standup (+JIRA)
+ you work ─►│ hooks + checkpoints ─► session notes ─► /work-eod  │─► daily log ─► /work-standup (+JIRA)
             │ "note that X" ──────► inbox ─────────┘                  │             └► /work-sync-notion
             └────────────▲──────────────────────────────┬─────────────┘
                          │ NOTE / TODO / BLOCKER         │ "Next:" items pick today's tickets
@@ -36,7 +36,7 @@ found and what is blocking*.
   session" (or run `/work-checkpoint`). A status line always shows whether the
   session is being recorded, and if so, its log file.
 - **Safe with parallel sessions.** The shared inbox is append-only behind a
-  file lock. Each session's notes go in its own file, and `/work-checkout`
+  file lock. Each session's notes go in its own file, and `/work-eod`
   merges them by ticket.
 - **Two audiences.** `State / Did / Impact / Next / Blocked by` are plain
   language a PM can read. `Tech / Evidence` hold the code detail and never
@@ -101,7 +101,7 @@ Re-running `install.ps1` upgrades the system files. Your `INDEX.md`,
 | | `/ticket-plan` proposes tickets from yesterday's `Next:` items and your JIRA queue. You pick two, and both are researched in parallel while you do other work |
 | ~20 min later | Two `plan.md` files are ready. Blocking questions land in the worklog as BLOCKERs, and the next step lands as a TODO |
 | During the day | You implement. The `Stop` hook asks for a checkpoint every hour of real work, and "note that X" goes to the inbox |
-| Evening | `/work-checkout` merges every session, settles TODOs, asks what happened outside Claude, and writes `daily\<date>.md`. Optionally, `/work-sync-notion` |
+| Evening | `/work-eod` merges every session, settles TODOs, asks what happened outside Claude, and writes `daily\<date>.md`. Optionally, `/work-sync-notion` |
 | After merge | `/ticket-retro` records what the plan missed, and the lesson goes into the wiki for next time |
 
 ## Repo layout
@@ -110,7 +110,7 @@ Re-running `install.ps1` upgrades the system files. Your `INDEX.md`,
 install.ps1, config.example.json
 worklog/     DESIGN.md · IMPROVEMENTS.md · lib/ · scripts/ (hooks, append, self-check)
 tickets/     DESIGN.md · INDEX.md · IMPROVEMENTS.md · _wiki/ · _system/ (stages, templates, workflow, scripts)
-skills/      work-checkpoint · work-checkout · work-standup · work-sync-notion · ticket-plan · ticket-retro
+skills/      work-checkpoint · work-eod · work-standup · work-sync-notion · ticket-plan · ticket-retro
 examples/    daily-log.md · plan.md (the quality bar for a plan)
 docs/        customizing.md · lessons.md · roadmap.md
 ```

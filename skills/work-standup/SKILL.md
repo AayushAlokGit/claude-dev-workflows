@@ -15,7 +15,7 @@ Root: `{{WORKLOG_ROOT}}`
   source). Take the most recent `daily\` file before today, so Monday reads Friday
 - `<today>\inbox.md` and `<today>\session-*.md` — anything already captured today
 - If the previous day has no consolidated file, fall back to its raw `<date>\`
-  folder and say so, since `/work-checkout` was probably not run
+  folder and say so, since `/work-eod` was probably not run
 
 Pull from these:
 - **Did** → the "Done this week" lines
@@ -99,4 +99,4 @@ their own name.
 
 Print the post in a fenced block so it can be copied cleanly. Then, separately,
 note anything you could not resolve — missing statuses, tickets in the worklog
-that no longer exist, gaps where `/work-checkout` was skipped.
+that no longer exist, gaps where `/work-eod` was skipped.

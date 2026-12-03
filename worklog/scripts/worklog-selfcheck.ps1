@@ -98,7 +98,7 @@ if (-not $sj) {
 }
 
 # --- skills ------------------------------------------------------------------
-foreach ($k in 'work-checkpoint','work-checkout','work-standup','work-sync-notion') {
+foreach ($k in 'work-checkpoint','work-eod','work-standup','work-sync-notion') {
   $f  = Join-Path $Skills "$k\SKILL.md"
   $ok = Test-Path $f
   $detail = ''
@@ -148,7 +148,7 @@ $sess  = @(Get-ChildItem (Join-Path $Worklog $date) -Filter 'session-*.md')
 Write-Output ("-" * 78)
 Write-Output ("Today: inbox {0} | session files {1} | consolidated {2}" -f `
   $(if (Test-Path $inbox) { 'yes' } else { 'not yet' }), $sess.Count,
-  $(if (Test-Path $daily) { 'yes' } else { 'not yet - run /work-checkout' }))
+  $(if (Test-Path $daily) { 'yes' } else { 'not yet - run /work-eod' }))
 
 $last = Get-ChildItem (Join-Path $Worklog 'daily') -Filter '*.md' | Sort-Object Name -Descending | Select-Object -First 1
 if ($last) { Write-Output ("Most recent consolidated log: " + $last.BaseName) }

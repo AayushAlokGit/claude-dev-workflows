@@ -37,7 +37,7 @@ DURING THE DAY                          ONCE A DAY              AFTER
 
 you: "note that X"  ──► inbox.md ───┐
                                      │
-Claude: checkpoints ─┐               ├──► /work-checkout ──► daily/<date>.md
+Claude: checkpoints ─┐               ├──► /work-eod ──► daily/<date>.md
                      ├──► session-<id>.md                            │
 hooks: facts  ───────┘   (one per session)                           │
                                                                      ├──► SessionStart hook
@@ -79,7 +79,7 @@ See *Why files are split this way*.
 
 ### The collapse — one step, once a day
 
-`/work-checkout` is the only place the day's scattered writes become a record.
+`/work-eod` is the only place the day's scattered writes become a record.
 It reads every `session-*.md` plus `inbox.md`, merges blocks by ticket so three
 sessions touching `{{TICKET_PREFIX}}-1234` become one entry, asks you what
 happened outside Claude entirely, settles each open TODO as done / carried /
@@ -150,7 +150,7 @@ Everything lives under one folder, including the scripts.
     inbox.md                 ad-hoc notes + TODOs, shared, append-only
     session-<id>.md          per-session ticket notes and facts
   daily\
-    2026-01-15.md            consolidated day, produced by /work-checkout
+    2026-01-15.md            consolidated day, produced by /work-eod
 ```
 
 Scripts resolve the worklog root from their own location (`$PSScriptRoot`), so
@@ -301,7 +301,7 @@ See `examples/daily-log.md` in the template repo for a full consolidated day.
 | Skill | Network | Does |
 |---|---|---|
 | `/work-checkpoint` | none | Force a note now — before switching tickets, after a PR |
-| `/work-checkout` | none | Merge the day's session files into `daily\<date>.md`, reconcile open TODOs, ask what happened outside sessions |
+| `/work-eod` | none | Merge the day's session files into `daily\<date>.md`, reconcile open TODOs, ask what happened outside sessions |
 | `/work-standup` | tracker | Read yesterday + today, emit the standup framework with real titles and statuses |
 | `/work-sync-notion` | Notion | If `daily\<date>.md` exists, push it to Notion. If not, do nothing and say so. Optional |
 
@@ -376,7 +376,7 @@ because Claude Code has not been restarted since they were registered.
 ## Known limitations
 
 - **Only sees work done inside Claude sessions.** Meetings, tracker grooming,
-  chat debugging are invisible. `/work-checkout` therefore ends by asking what
+  chat debugging are invisible. `/work-eod` therefore ends by asking what
   happened outside sessions rather than implying the log is complete.
 - **A session open since morning holds a stale view of the inbox.** Mitigated by
   re-reading from disk before every append.
