@@ -14,9 +14,9 @@ $Root = Split-Path $PSScriptRoot -Parent          # <work root>\worklog
 
 $hook = Read-HookInput
 if (-not $hook) { exit 0 }
-$cwd   = $hook.cwd
-$sid   = $hook.session_id
-$event = $hook.hook_event_name
+$cwd   = Get-HookCwd $hook
+$sid   = Get-HookSessionId $hook
+$event = Get-HookEventName $hook
 if (-not $cwd -or -not (Test-Path $cwd)) { exit 0 }
 if (-not (Test-WorkScope $cwd)) { exit 0 }
 # Opt-in: only sessions the user chose to record (see worklog-record.ps1).

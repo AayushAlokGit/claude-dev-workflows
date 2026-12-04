@@ -1,7 +1,9 @@
 <#
-  Shared helpers for Claude Code hook scripts across the work workflows.
+  Shared helpers for the hook scripts across the work workflows. The same
+  scripts serve Claude Code and GitHub Copilot CLI (see Get-HookSessionId).
 
-  Hooks are registered in user settings (~\.claude\settings.json), so they fire
+  Hooks are registered in user settings (~\.claude\settings.json, or
+  ~\.copilot\hooks\worklog.json for Copilot), so they fire
   for EVERY session on this machine, including unrelated projects. Every hook
   must therefore check its own scope. That check lives here so it is written
   once and behaves identically everywhere.
@@ -63,6 +65,48 @@ function Read-HookInput {
     } catch {
         return $null
     }
+}
+
+<#
+  Field access that works for both harnesses. Claude Code sends snake_case
+  (session_id, cwd, hook_event_name). GitHub Copilot CLI sends the same names
+  to hooks registered under Claude event names, but camelCase (sessionId,
+  hookEventName) elsewhere, so accept either. Never throws.
+#>
+function Get-HookSessionId {
+    param($Hook)
+    if (-not $Hook) { return '' }
+    foreach ($k in 'session_id', 'sessionId') {
+        $v = [string]$Hook.$k
+        if ($v) { return $v }
+    }
+    return ''
+}
+
+function Get-HookCwd {
+    param($Hook)
+    if (-not $Hook) { return '' }
+    if ($Hook.workspace -and $Hook.workspace.current_dir) { return [string]$Hook.workspace.current_dir }
+    foreach ($k in 'cwd', 'workingDirectory') {
+        $v = [string]$Hook.$k
+        if ($v) { return $v }
+    }
+    return ''
+}
+
+function Get-HookEventName {
+    param($Hook)
+    if (-not $Hook) { return '' }
+    foreach ($k in 'hook_event_name', 'hookEventName') {
+        $v = [string]$Hook.$k
+        if ($v) { return $v }
+    }
+    return ''
+}
+
+# True inside a GitHub Copilot CLI hook (Copilot sets COPILOT_CLI=1).
+function Test-CopilotHarness {
+    return ($env:COPILOT_CLI -eq '1')
 }
 
 <#

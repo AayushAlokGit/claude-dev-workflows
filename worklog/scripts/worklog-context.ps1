@@ -15,7 +15,8 @@
   a notice telling the user how to start - no log is loaded into it. A
   session that is recording (e.g. resumed) is told where its log file is.
   Output is hook JSON: systemMessage is shown to the user, additionalContext
-  goes to Claude.
+  goes to the assistant. The same shape is emitted for Claude Code and GitHub
+  Copilot CLI, so the wording addresses "the assistant", never a product.
 #>
 $ErrorActionPreference = 'SilentlyContinue'
 . (Join-Path $PSScriptRoot '..\lib\hooks-common.ps1')
@@ -23,17 +24,27 @@ $ErrorActionPreference = 'SilentlyContinue'
 $Root = Split-Path $PSScriptRoot -Parent          # <work root>\worklog
 
 $hook = Read-HookInput
-$cwd = if ($hook -and $hook.cwd) { $hook.cwd } else { (Get-Location).Path }
+$cwd = Get-HookCwd $hook
+if (-not $cwd) { $cwd = (Get-Location).Path }
 if (-not (Test-WorkScope $cwd)) { exit 0 }
 
 if (-not (Test-Path $Root)) { exit 0 }
 
-$sid = if ($hook) { [string]$hook.session_id } else { '' }
+$sid = Get-HookSessionId $hook
 if (-not $sid) { exit 0 }      # no id, nothing can be recorded or named
 
 Remove-StaleSessionState
 
 function Write-HookResult([string]$UserMessage, [string]$ClaudeContext) {
+  if (Test-CopilotHarness) {
+    # Copilot CLI 1.0.118 (verified): only TOP-LEVEL additionalContext reaches
+    # the model; hookSpecificOutput.additionalContext and plain stdout are ignored.
+    [ordered]@{
+      systemMessage     = $UserMessage
+      additionalContext = $ClaudeContext
+    } | ConvertTo-Json -Depth 5 -Compress
+    return
+  }
   [ordered]@{
     systemMessage      = $UserMessage
     hookSpecificOutput = [ordered]@{
@@ -49,9 +60,10 @@ $recordCmd = "powershell -NoProfile -File `"$Root\scripts\worklog-record.ps1`" -
 if (-not (Test-SessionRecording $sid)) {
   Write-HookResult `
     ">>> WORKLOG: NOT RECORDING this session. Say ""record this session"" to start. <<<" `
-    ("Worklog: this session ($short) is NOT being recorded. If the user asks to record it " +
-     "(e.g. ""record this session""), run: $recordCmd - and echo its output line. " +
-     "Do not otherwise bring up the worklog, and do not write worklog files for this session.")
+    ("Worklog: this session ($short, session id $sid) is NOT being recorded. If the user asks " +
+     "the assistant to record it (e.g. ""record this session""), the assistant runs: $recordCmd " +
+     "- and echoes its output line. Otherwise the assistant does not bring up the worklog, " +
+     "and writes no worklog files for this session.")
   exit 0
 }
 
@@ -147,7 +159,7 @@ $out += ""
 $out += "_Worklog root: $Root - append ad-hoc notes with scripts\worklog-append.ps1_"
 # Printed so /work-checkpoint can name this session's file even when the
 # session id is not otherwise visible.
-$out += "_This session IS being recorded. Worklog id: $short - log file: $($logPath)_"
+$out += "_This session IS being recorded. Worklog id: $short (session id $sid) - log file: $($logPath)_"
 
 Write-HookResult ">>> WORKLOG: RECORDING this session ($short). Log: $logPath <<<" ($out -join "`r`n")
 exit 0

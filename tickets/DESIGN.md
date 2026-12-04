@@ -317,6 +317,34 @@ main. The skill syncs **once**. The agents use `-NoSync`, because concurrent
 | `/ticket-plan [KEY...] [--refresh]` | tracker, git | pick tickets → sync trees → run workflow → INDEX + worklog → report |
 | `/ticket-retro KEY` | tracker, GitHub | compare plan with merged PR → `retro.md` → wiki updates → INDEX |
 
+### GitHub Copilot CLI
+
+Install with `install.ps1 -Target copilot|both`. The vault, stages, templates,
+scripts and `/ticket-retro` are shared unchanged. Retro already runs inline and
+uses no Claude-only tool.
+
+`/ticket-plan` has a Copilot variant in `copilot\skills\ticket-plan\`, because
+Copilot has no Workflow tool and no AskUserQuestion. The variant makes the
+skill itself the orchestrator. It runs each stage as a Copilot **subagent**,
+using the same prompts `ticket-plans.js` builds and the same stage files. The
+stages and limits are unchanged: intake, then 1–3 research agents, then the
+plan writer, then verify, then at most two revise ⇄ recheck rounds. The JS
+schemas (INTAKE, RESEARCH, PLAN, VERDICT) go to each subagent as a JSON block
+it must end with. The per-ticket result object has the same fields and
+statuses (`planned` / `skipped` / `failed` with `stage`), so steps 4–5
+(INDEX, worklog, report) are identical. Ticket choice is asked in plain text.
+`ticket-plans.js` stays the reference: when it changes, update the variant to
+match.
+
+Unverified: whether Copilot runs the subagents truly in parallel. The skill
+asks for that, but sequential runs give the same plans, only slower. A
+subagent that returns no parseable JSON counts as a failed stage, as a
+`null` does in the JS.
+
+`ticket-selfcheck.ps1 -Target copilot` checks the `~\.copilot` skills,
+confirms the installed `ticket-plan` is the subagent variant, checks the
+instructions block, and runs `copilot mcp list` to find the `atlassian` server.
+
 ## How it improves over time
 
 Nothing learns automatically. It improves because these files are read at the

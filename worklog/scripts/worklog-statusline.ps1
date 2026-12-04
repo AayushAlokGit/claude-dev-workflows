@@ -1,22 +1,26 @@
 <#
-  Claude Code status line: shows, for the whole session, whether this session
-  is being recorded to the worklog - and if so, which file it writes to; if
-  not, how to start. Pinned under the prompt, so it is always visible, unlike
-  the one-off SessionStart notice.
+  Status line (Claude Code and GitHub Copilot CLI): shows, for the whole
+  session, whether this session is being recorded to the worklog - and if so,
+  which file it writes to; if not, how to start. Pinned under the prompt, so
+  it is always visible, unlike the one-off SessionStart notice.
 
-  Registered as "statusLine" in ~\.claude\settings.json by install.ps1
-  -RegisterHooks (only when no other status line is set). Outside the work
-  root it prints nothing.
+  Registered as "statusLine" in ~\.claude\settings.json (and, for Copilot,
+  ~\.copilot\settings.json) by install.ps1 -RegisterHooks, only when no other
+  status line is set. Outside the work root it prints nothing.
 
   Must be fast and must never fail: it runs on every status refresh.
 #>
 $ErrorActionPreference = 'SilentlyContinue'
 . (Join-Path $PSScriptRoot '..\lib\hooks-common.ps1')
 
+# Claude Code sends workspace.current_dir + session_id; GitHub Copilot CLI's
+# status JSON may use cwd / sessionId (unverified) - accept any of them, and
+# fall back to the current directory, which is the session's for both.
 $in  = Read-HookInput
 if (-not $in) { exit 0 }
-$cwd = if ($in.workspace -and $in.workspace.current_dir) { $in.workspace.current_dir } else { $in.cwd }
-$sid = $in.session_id
+$cwd = Get-HookCwd $in
+if (-not $cwd) { $cwd = (Get-Location).Path }
+$sid = Get-HookSessionId $in
 if (-not $sid -or -not (Test-WorkScope $cwd)) { exit 0 }
 
 $e      = [char]27

@@ -93,6 +93,44 @@ knows which repo owns what.
 Re-running `install.ps1` upgrades the system files. Your `INDEX.md`,
 `IMPROVEMENTS.md` and `_wiki\repos.md` are left alone.
 
+## GitHub Copilot CLI
+
+Both systems also run in [GitHub Copilot CLI](https://github.com/github/copilot-cli)
+(tested on 1.0.118). Install for it, or for both, with `-Target`:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Config my-config.json -Target both -RegisterHooks
+```
+
+`-Target` defaults to `claude`, which behaves exactly as before.
+
+**Shared.** The worklog and ticket vault on disk, every hook script, the
+stage files, the self-checks and all skills except two. One worklog serves
+both tools, so a day can mix Claude and Copilot sessions.
+
+**Different for Copilot.**
+- Skills go to `~\.copilot\skills\`. Hooks go to `~\.copilot\hooks\worklog.json`,
+  under Claude event names so Copilot sends Claude's payload fields. The
+  status line goes in `~\.copilot\settings.json` (only if you have none). A
+  marked block in `~\.copilot\copilot-instructions.md` explains "record this
+  session", "note that X" and read-only Atlassian use.
+- `copilot\skills\` holds Copilot variants. `ticket-plan` runs the same
+  pipeline as `ticket-plans.js` (intake → research → plan → verify → revise ⇄
+  recheck) with Copilot subagents instead of the Workflow tool, and asks in
+  plain text instead of AskUserQuestion. `work-checkpoint` takes the session
+  id from hook output, since Copilot has no scratchpad path.
+- The hooks detect Copilot (`COPILOT_CLI=1`) and answer in the shape it
+  reads. For `SessionStart` that is top-level `additionalContext`, and for
+  `Stop` it is `{"decision":"block","reason":…}`. Both are verified.
+
+**Not verified yet.** The status line's stdin fields (the script accepts
+either naming and falls back to the current folder). `SessionEnd` and
+`PreCompact` firing under those names. Parallel subagents in `ticket-plan`
+(if they run one at a time, the plans still come out right, just slower).
+
+Self-checks take the same switch: `worklog-selfcheck.ps1 -Target copilot`
+(or `both`).
+
 ## A day with both
 
 | When | What happens |
@@ -108,6 +146,7 @@ Re-running `install.ps1` upgrades the system files. Your `INDEX.md`,
 
 ```
 install.ps1, config.example.json
+copilot/     skills/ - Copilot CLI variants (ticket-plan, work-checkpoint) that replace the shared ones
 worklog/     DESIGN.md · IMPROVEMENTS.md · lib/ · scripts/ (hooks, append, self-check)
 tickets/     DESIGN.md · INDEX.md · IMPROVEMENTS.md · _wiki/ · _system/ (stages, templates, workflow, scripts)
 skills/      work-checkpoint · work-eod · work-standup · work-sync-notion · ticket-plan · ticket-retro

@@ -28,10 +28,10 @@ $hook = Read-HookInput
 if (-not $hook) { exit 0 }
 
 # 1. Never recurse into ourselves.
-if ($hook.stop_hook_active -eq $true) { exit 0 }
+if ($hook.stop_hook_active -eq $true -or $hook.stopHookActive -eq $true) { exit 0 }
 
-$cwd = $hook.cwd
-$sid = $hook.session_id
+$cwd = Get-HookCwd $hook
+$sid = Get-HookSessionId $hook
 if (-not $cwd -or -not (Test-Path $cwd)) { exit 0 }
 
 # 2. Only sessions under the work root.
@@ -101,11 +101,18 @@ $reason = "About $mins minutes of work since the last worklog checkpoint. " +
           "were doing. If nothing meaningful has happened, say so in one " +
           "line and write nothing."
 
-$out = [ordered]@{
-  hookSpecificOutput = [ordered]@{
-    hookEventName         = 'Stop'
-    continueWorking       = $true
-    continueWorkingReason = $reason
+if (Test-CopilotHarness) {
+  # GitHub Copilot CLI: the classic Claude Stop shape - "block" the stop and
+  # hand the reason back to the model. Verified on Copilot CLI 1.0.118: this
+  # continues the turn; hookSpecificOutput.continueWorking is ignored there.
+  $out = [ordered]@{ decision = 'block'; reason = $reason }
+} else {
+  $out = [ordered]@{
+    hookSpecificOutput = [ordered]@{
+      hookEventName         = 'Stop'
+      continueWorking       = $true
+      continueWorkingReason = $reason
+    }
   }
 }
 $out | ConvertTo-Json -Depth 5 -Compress

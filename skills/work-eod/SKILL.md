@@ -42,7 +42,7 @@ that are still open — if something has carried three days, say so plainly.
 
 ### 4. Ask what happened outside sessions
 
-The log only sees work done inside Claude. Ask once:
+The log only sees work done inside assistant sessions. Ask once:
 
 > "Anything today that didn't happen in a session — meetings, tracker grooming,
 > chat debugging?"

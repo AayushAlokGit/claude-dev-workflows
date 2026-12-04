@@ -5,7 +5,12 @@
     powershell -NoProfile -File "<tickets vault>\_system\scripts\ticket-selfcheck.ps1"
 
   Every check names what it looked at, so a failure says where to go next.
+
+  -Target claude (default) checks the Claude Code wiring (~\.claude);
+  -Target copilot checks GitHub Copilot CLI (~\.copilot skills, instructions
+  block, atlassian MCP via `copilot mcp list`); -Target both checks both.
 #>
+param([ValidateSet('claude','copilot','both')][string]$Target = 'claude')
 $ErrorActionPreference = 'SilentlyContinue'
 
 . (Join-Path $PSScriptRoot 'ticket-config.ps1')
@@ -57,15 +62,31 @@ Check "workflows.config.json" $cfgOk $(if ($cfgOk) { "$($Repos.Count) repos: $($
 if ($found.Source -eq 'config (regex)') { Info "" "config is not valid JSON (unescaped backslash?) - repo names read by pattern" }
 
 # --- skills ------------------------------------------------------------------
-foreach ($k in 'ticket-plan', 'ticket-retro') {
-  $p = Join-Path $Skills "$k\SKILL.md"
-  Check "skill: $k" (Test-Path $p) $(if (Test-Path $p) { '' } else { "missing: $p - run install.ps1" })
+$Cop = Join-Path $HOME '.copilot'
+$skillDirs = @()
+if ($Target -ne 'copilot') { $skillDirs += $Skills }
+if ($Target -ne 'claude')  { $skillDirs += (Join-Path $Cop 'skills') }
+foreach ($sd in $skillDirs) {
+  $tag = if ($sd -like "$Cop*") { 'copilot skill' } else { 'skill' }
+  foreach ($k in 'ticket-plan', 'ticket-retro') {
+    $p = Join-Path $sd "$k\SKILL.md"
+    Check "${tag}: $k" (Test-Path $p) $(if (Test-Path $p) { '' } else { "missing: $p - run install.ps1" })
+  }
+}
+if ($Target -ne 'claude') {
+  # Copilot has no Workflow tool: its ticket-plan must be the subagent variant.
+  $cp = [string](Get-Content (Join-Path $Cop 'skills\ticket-plan\SKILL.md') -Raw -Encoding utf8)
+  $variant = $cp -match 'GitHub Copilot CLI' -and $cp -notmatch 'Call the Workflow tool'
+  Check "copilot ticket-plan variant" $variant $(if ($variant) { 'copilot\skills\ticket-plan' } else { 'installed copy is the Claude one - re-run install.ps1 -Target copilot' })
+  $iraw = [string](Get-Content (Join-Path $Cop 'copilot-instructions.md') -Raw -Encoding utf8)
+  $iok  = $iraw.Contains('<!-- claude-dev-workflows:begin -->') -and $iraw.Contains($Vault)
+  Check "copilot instructions block" $iok $(if ($iok) { "$Cop\copilot-instructions.md" } else { 'no block naming this vault - run install.ps1 -Target copilot' })
 }
 
 # --- placeholders ------------------------------------------------------------
 # An installed file still holding an unfilled {{...}} placeholder means the installer skipped it or config.json lacked a value.
 $scan = @(Get-ChildItem $System -Recurse -File -Include *.md, *.js) + @(Get-Item (Join-Path $Vault 'DESIGN.md')) +
-        @('ticket-plan', 'ticket-retro' | ForEach-Object { Get-Item (Join-Path $Skills "$_\SKILL.md") })
+        @(foreach ($sd in $skillDirs) { 'ticket-plan', 'ticket-retro' | ForEach-Object { Get-Item (Join-Path $sd "$_\SKILL.md") } })
 $left = @($scan | Where-Object { $_ } | Where-Object { (Get-Content $_.FullName -Raw -Encoding utf8) -match '\{\{[A-Z_]+\}\}' } | ForEach-Object Name)
 Check "no unfilled placeholders" (-not $left.Count) $(if ($left.Count) { 'still in: ' + ($left -join ', ') } else { '' })
 
@@ -89,10 +110,21 @@ foreach ($r in $Repos) {
 
 # --- MCP ---------------------------------------------------------------------
 # Regex, not ConvertFrom-Json: PS 5.1 chokes on .claude.json keys that differ only by case.
-$raw = Get-Content $Config -Raw -Encoding utf8
-$mm = [regex]::Match([string]$raw, '"atlassian"\s*:\s*\{[^{}]*?"url"\s*:\s*"([^"]+)"')
-Check "mcp server: atlassian" $mm.Success $(if ($mm.Success) { $mm.Groups[1].Value } else { 'not configured (or under another name)' })
-Write-Output "        (configured != authenticated - run /mcp to confirm the login)"
+if ($Target -ne 'copilot') {
+  $raw = Get-Content $Config -Raw -Encoding utf8
+  $mm = [regex]::Match([string]$raw, '"atlassian"\s*:\s*\{[^{}]*?"url"\s*:\s*"([^"]+)"')
+  Check "mcp server: atlassian" $mm.Success $(if ($mm.Success) { $mm.Groups[1].Value } else { 'not configured (or under another name)' })
+  Write-Output "        (configured != authenticated - run /mcp to confirm the login)"
+}
+if ($Target -ne 'claude') {
+  # `copilot mcp list` needs no login; fall back to mcp-config.json.
+  $ml = ''
+  if (Get-Command copilot) { $ml = (& copilot mcp list 2>$null) -join "`n" }
+  if (-not $ml) { $ml = [string](Get-Content (Join-Path $Cop 'mcp-config.json') -Raw -Encoding utf8) }
+  $atlOk = $ml -match '(?im)^\s*"?atlassian\b'
+  Check "copilot mcp server: atlassian" $atlOk $(if ($atlOk) { 'listed by copilot mcp list' } else { 'not configured in Copilot (copilot mcp add)' })
+  Write-Output "        (listed != authenticated - run /mcp inside Copilot to confirm the login)"
+}
 
 # --- optional: worklog link --------------------------------------------------
 $append = Join-Path $WorkRoot 'worklog\scripts\worklog-append.ps1'

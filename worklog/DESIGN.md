@@ -391,6 +391,49 @@ because Claude Code has not been restarted since they were registered.
 - **Windows PowerShell only.** The scripts target Windows PowerShell 5.1; the
   design ports, the scripts do not.
 
+## GitHub Copilot CLI
+
+The same worklog also serves GitHub Copilot CLI (tested on 1.0.118), installed
+with `install.ps1 -Target copilot|both`. Both tools write to one worklog, so a
+day can mix Claude and Copilot sessions and `/work-eod` merges them the same way.
+
+**Shared:** every script in `scripts\` and `lib\`, the on-disk layout, the
+opt-in recording marker, the note schema and the skills (except
+`work-checkpoint`, below).
+
+**Different:**
+- *Registration.* Copilot does not read `~\.claude`. Hooks go in
+  `~\.copilot\hooks\worklog.json` (`{"version":1,"hooks":{...}}`, one
+  `powershell` command per event). They are registered under Claude's event
+  names, so Copilot sends Claude's field names (`session_id`, `cwd`,
+  `hook_event_name`, `stop_hook_active`). The status line goes in
+  `~\.copilot\settings.json`, and only if none is set. Skills go in
+  `~\.copilot\skills\`.
+- *Payload.* `lib\hooks-common.ps1` reads `session_id` or `sessionId`, and
+  `cwd` or `workspace.current_dir`, so the scripts tolerate either harness.
+- *Output.* Inside a Copilot hook `COPILOT_CLI=1` is set, and the scripts
+  answer in the shape Copilot reads. `SessionStart` emits **top-level**
+  `{"systemMessage","additionalContext"}`. Copilot ignores
+  `hookSpecificOutput.additionalContext` and plain stdout. `Stop` emits
+  `{"decision":"block","reason":…}`. Copilot ignores
+  `hookSpecificOutput.continueWorking`. Both were verified on 1.0.118.
+  Claude's output is unchanged.
+- *Session id.* Claude exposes it through the scratchpad path, and Copilot
+  does not. The context hook therefore prints the full session id, and
+  `copilot\skills\work-checkpoint` reads it from the `SessionStart` note or
+  the `Stop` reason.
+- *Instructions.* A marked block in `~\.copilot\copilot-instructions.md`
+  (between `<!-- claude-dev-workflows:begin/end -->`) tells Copilot how to
+  handle "record this session" and "note that X", where the worklog lives, and
+  that Atlassian is read-only. `install.ps1` rewrites only that block.
+
+**Unverified:** the status line's stdin field names (the script falls back to
+the current folder, and prints nothing without a session id). Whether
+`SessionEnd` and `PreCompact` fire under those names in Copilot. If they do
+not, only the facts capture is lost; checkpoints come from `Stop`.
+
+Check the wiring with `worklog-selfcheck.ps1 -Target copilot` (or `both`).
+
 ## Decision log
 
 - **Hooks over memory rules** — memory is advisory; the capture path must not
