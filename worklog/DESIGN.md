@@ -200,7 +200,7 @@ reliable rather than dependent on the model remembering.
 
 | Event | Script | Purpose |
 |---|---|---|
-| `SessionStart` | `worklog-context.ps1` | Prints the day's current record into the new session, so every session in every repo opens knowing the day. Before checkout that is today's inbox plus the last consolidated log; after checkout it is today's consolidated log plus only the notes captured since. Also prints the session's short id |
+| `SessionStart` | `worklog-context.ps1` | Prints the day's current record into the new session, so every session in every repo opens knowing the day. Before checkout that is today's inbox plus the last consolidated log; after checkout it is today's consolidated log plus only the notes captured since. Also prints the session's short id. First, for every in-scope session (recorded or not), it adds the user's shared session context: `contextFile` from `workflows.config.json`, else `{{WORK_ROOT}}\session-context.md` if present (first 150 lines) |
 | `SessionEnd` | `worklog-session-facts.ps1` | Records repo, branch, commits, uncommitted file count |
 | `PreCompact` | `worklog-session-facts.ps1` | Same, run before the conversation is summarised, so early work is not lost |
 | `Stop` | `worklog-checkpoint-gate.ps1` | After every reply, but almost always exits silently. Asks for a checkpoint only when the interval has passed AND work has happened |

@@ -86,6 +86,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Config my-confi
 | `notion.*` | Optional. The "Daily Work Log" database that `/work-sync-notion` writes to |
 | `impactTerms` | How your team measures impact, e.g. `customer, revenue or staff-time` |
 | `checkpointIntervalMinutes` | How often the `Stop` hook asks for a checkpoint |
+| `contextFile` | Optional. A Markdown file of your own that the `SessionStart` hook adds to every session under `workRoot` or `reposRoot` (first 150 lines), e.g. which knowledge bases and tool repos to use. Relative paths are under `workRoot`. Default: `<workRoot>\session-context.md`, if it exists |
 
 Then restart Claude Code, run `/mcp` to log in, and run both self-checks. The
 installer prints their commands. Fill in `tickets\_wiki\repos.md` so intake

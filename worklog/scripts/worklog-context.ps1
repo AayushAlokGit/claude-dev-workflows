@@ -57,10 +57,25 @@ function Write-HookResult([string]$UserMessage, [string]$ClaudeContext) {
 $short     = Get-SessionShortId $sid
 $recordCmd = "powershell -NoProfile -File `"$Root\scripts\worklog-record.ps1`" -SessionId $sid"
 
+# Shared session context: the user's own notes for every in-scope session,
+# recorded or not (e.g. which knowledge bases and tool repos to use). Read from
+# contextFile in workflows.config.json, else <work root>\session-context.md.
+# No file = nothing added. Capped so it cannot crowd the context window.
+$sessionContext = ''
+$cfg = Get-WorkflowsConfig
+$ctxPath = if ($cfg -and $cfg.contextFile) { [string]$cfg.contextFile } else { 'session-context.md' }
+if (-not [IO.Path]::IsPathRooted($ctxPath)) { $ctxPath = Join-Path (Get-WorkRoot) $ctxPath }
+if (Test-Path $ctxPath -PathType Leaf) {
+  $ctxLines = @(Get-Content $ctxPath -Encoding utf8 | Select-Object -First 150)
+  if ($ctxLines.Count) {
+    $sessionContext = "## Session context (from $ctxPath)`r`n" + ($ctxLines -join "`r`n") + "`r`n`r`n"
+  }
+}
+
 if (-not (Test-SessionRecording $sid)) {
   Write-HookResult `
     ">>> WORKLOG: NOT RECORDING this session. Say ""record this session"" to start. <<<" `
-    ("Worklog: this session ($short, session id $sid) is NOT being recorded. If the user asks " +
+    ($sessionContext + "Worklog: this session ($short, session id $sid) is NOT being recorded. If the user asks " +
      "the assistant to record it (e.g. ""record this session""), the assistant runs: $recordCmd " +
      "- and echoes its output line. Otherwise the assistant does not bring up the worklog, " +
      "and writes no worklog files for this session.")
@@ -161,5 +176,5 @@ $out += "_Worklog root: $Root - append ad-hoc notes with scripts\worklog-append.
 # session id is not otherwise visible.
 $out += "_This session IS being recorded. Worklog id: $short (session id $sid) - log file: $($logPath)_"
 
-Write-HookResult ">>> WORKLOG: RECORDING this session ($short). Log: $logPath <<<" ($out -join "`r`n")
+Write-HookResult ">>> WORKLOG: RECORDING this session ($short). Log: $logPath <<<" ($sessionContext + ($out -join "`r`n"))
 exit 0
