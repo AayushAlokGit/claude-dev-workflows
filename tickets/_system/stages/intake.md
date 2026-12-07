@@ -110,7 +110,7 @@ concluded and decided, what is still open, with file references), **Recall**
 ## 8. Choose repos
 
 Read `<vault>\_wiki\repos.md` and match the ticket's signals. Choose at most
-three repos from {{REPOS}}. For each one, write 2–5 **specific** focus
+three repos from the "Available repos" line of your prompt. For each one, write 2–5 **specific** focus
 questions, such as "where does checkout create the idempotency key, and is it
 reused when the request is retried?" — not "investigate checkout". If a pick
 is a guess, say so.

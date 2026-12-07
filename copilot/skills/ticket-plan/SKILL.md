@@ -60,8 +60,11 @@ like a skip.
 powershell -NoProfile -File "<vault>\_system\scripts\ticket-research-trees.ps1"
 ```
 
-This fetches each repo listed in `{{WORK_ROOT}}\workflows.config.json` and
-points `{{RESEARCH_ROOT}}\<repo>` at `origin/main`. It runs once here, not per
+This fetches every git repo under `{{REPOS_ROOT}}` (or only those in `repos`
+in `{{WORK_ROOT}}\workflows.config.json`, if that list is set) and points
+`{{RESEARCH_ROOT}}\<repo>` at `origin/main`. Its last line is `REPOS: [...]`,
+the repos research can use: put it in the intake prompt, and in place of
+`<REPOS>` in the INTAKE schema below. It runs once here, not per
 ticket, because parallel agents would otherwise fetch the same repo
 concurrently. If a repo prints `FAILED`, tell the user and continue. Research
 on that repo will read a stale tree, so say so.
@@ -113,6 +116,7 @@ Prompt:
 <head>
 Read and follow <stage intake>.
 Refresh requested: <true|false>.
+Available repos: <the REPOS list from step 2, comma-separated>.
 ```
 Schema: INTAKE.
 
@@ -238,7 +242,7 @@ INTAKE:
  "attachmentProblems":{"type":"array","items":{"type":"string"}},
  "recall":{"type":"array","items":{"type":"string"}},
  "repos":{"type":"array","maxItems":3,"items":{"type":"object","required":["name","depth","why","questions"],"properties":{
-   "name":{"type":"string","enum":{{REPOS_JSON}}},
+   "name":{"type":"string","enum":<REPOS>},
    "depth":{"type":"string","enum":["full","light"],"description":"full = the problem lives here; light = sibling/parity check only"},
    "why":{"type":"string"},"branch":{"type":"string"},
    "questions":{"type":"array","items":{"type":"string"}}}}}}}

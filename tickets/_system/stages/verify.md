@@ -6,7 +6,7 @@ writer were confident, which is exactly why this stage exists.
 
 `<vault>` = `{{TICKETS_ROOT}}`. Code on main is at `{{RESEARCH_ROOT}}\<repo>`
 (pass that path explicitly to Grep and Glob). Branch code is read with
-`git show <branch>:<path>` in `{{WORK_ROOT}}\<repo>`. Read-only everywhere.
+`git show <branch>:<path>` in `{{REPOS_ROOT}}\<repo>`. Read-only everywhere.
 
 Your prompt says which mode you are in: **verify** (first pass) or **recheck**
 (after a revision).

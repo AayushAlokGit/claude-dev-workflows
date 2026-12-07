@@ -31,25 +31,43 @@ function Get-WorklogRoot {
     Split-Path $PSScriptRoot -Parent
 }
 
-<#
-  True when $Path is the work root itself or anything beneath it.
+# Where the repos live: reposRoot from workflows.config.json, or the work root
+# when it is not set. Lets the worklog/tickets data stay in one place (e.g. a
+# synced folder) while repos are cloned somewhere else.
+function Get-ReposRoot {
+    $cfg = Get-WorkflowsConfig
+    if ($cfg -and $cfg.reposRoot) { return ([string]$cfg.reposRoot).TrimEnd('\', '/') }
+    return (Get-WorkRoot)
+}
 
-  Compares whole path segments, not a bare prefix: a sibling folder such as
-  "acme-archive" next to "acme" starts with the same characters but is not
-  inside the work root, and a plain StartsWith would wrongly match it.
-#>
-function Test-WorkScope {
-    param([string]$Path)
+# True when $Path is $Base itself or anything beneath it. Compares whole path
+# segments, not a bare prefix: a sibling folder such as "acme-archive" next to
+# "acme" starts with the same characters but is not inside it.
+function Test-UnderPath {
+    param([string]$Path, [string]$Base)
 
-    if (-not $Path) { return $false }
+    if (-not $Path -or -not $Base) { return $false }
 
     $sep   = [IO.Path]::DirectorySeparatorChar
-    $base  = (Get-WorkRoot).TrimEnd($sep)
+    $base  = $Base.Replace('/', $sep).TrimEnd($sep)
     # Hook payloads may use forward slashes; normalise before comparing.
     $norm  = $Path.Replace('/', $sep).TrimEnd($sep)
 
     return ($norm -eq $base) -or
            $norm.StartsWith($base + $sep, [StringComparison]::OrdinalIgnoreCase)
+}
+
+<#
+  True when $Path is at or under the work root, or at or under the repos root
+  (reposRoot in workflows.config.json, when set).
+#>
+function Test-WorkScope {
+    param([string]$Path)
+
+    if (-not $Path) { return $false }
+    if (Test-UnderPath $Path (Get-WorkRoot)) { return $true }
+    $repos = Get-ReposRoot
+    return ($repos -ne (Get-WorkRoot)) -and (Test-UnderPath $Path $repos)
 }
 
 <#

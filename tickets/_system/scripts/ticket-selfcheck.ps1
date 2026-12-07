@@ -16,6 +16,7 @@ $ErrorActionPreference = 'SilentlyContinue'
 . (Join-Path $PSScriptRoot 'ticket-config.ps1')
 $Vault    = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent   # _system\scripts -> vault
 $WorkRoot = Get-TicketWorkRoot
+$ReposRoot = Get-TicketReposRoot -WorkRoot $WorkRoot
 $System   = Join-Path $Vault '_system'
 $Skills   = Join-Path $HOME '.claude\skills'
 $Config   = Join-Path $HOME '.claude.json'
@@ -33,6 +34,7 @@ Write-Output ""
 Write-Output "Ticket workflow self-check - $(Get-Date -Format 'ddd d MMM yyyy HH:mm')"
 Write-Output "Vault:     $Vault"
 Write-Output "Work root: $WorkRoot"
+Write-Output "Repos:     $ReposRoot"
 Write-Output ("-" * 78)
 
 # --- vault files -------------------------------------------------------------
@@ -57,8 +59,13 @@ $missing = @($named | Where-Object { -not (Test-Path (Join-Path $System "stages\
 Check "workflow -> stage files" ($named.Count -and -not $missing.Count) $(if ($missing.Count) { 'missing: ' + ($missing -join ', ') } else { ($named -join ', ') })
 
 # --- config ------------------------------------------------------------------
-$cfgOk = $found.Source -like 'config*'
-Check "workflows.config.json" $cfgOk $(if ($cfgOk) { "$($Repos.Count) repos: $($Repos -join ', ')" } elseif ($Repos.Count) { "missing - using repos found on disk: $($Repos -join ', ')" } else { "missing: $($found.Path)" })
+# No repos list is fine: repos are then found on disk under the repos root.
+$cfgOk = (Test-Path $found.Path) -and ($found.Source -ne 'none')
+$detail = if ($found.Source -like 'config*') { "$($Repos.Count) repos listed: $($Repos -join ', ')" }
+          elseif ($Repos.Count) { "$($Repos.Count) repos found under ${ReposRoot}: $($Repos -join ', ')" }
+          elseif (Test-Path $found.Path) { "no git repos under $ReposRoot yet" }
+          else { "missing: $($found.Path)" }
+Check "workflows.config.json" $cfgOk $detail
 if ($found.Source -eq 'config (regex)') { Info "" "config is not valid JSON (unescaped backslash?) - repo names read by pattern" }
 
 # --- skills ------------------------------------------------------------------
@@ -97,12 +104,12 @@ Check "git" ([bool](Get-Command git)) ''
 Check "gh (for retros)" ([bool](Get-Command gh)) 'gh auth status to confirm login'
 
 # --- research trees ----------------------------------------------------------
-if (-not $Repos.Count) { Check "repos" $false 'none configured or found - fill workflows.config.json' }
+if (-not $Repos.Count) { Check "repos" $false "none found - clone a repo into $ReposRoot" }
 foreach ($r in $Repos) {
-  $tree = Join-Path $WorkRoot ".research\$r"
+  $tree = Join-Path $ReposRoot ".research\$r"
   if (Test-Path (Join-Path $tree '.git')) {
-    $info = (& git -C $tree log -1 --format='%h %cs' 2>$null) -join ''
-    Check "research tree: $r" $true "main @ $info"
+    $info = (& git -C $tree log -1 --format='%h %cs %D' 2>$null) -join ''
+    Check "research tree: $r" $true "@ $info"
   } else {
     Check "research tree: $r" $false 'missing - run ticket-research-trees.ps1'
   }

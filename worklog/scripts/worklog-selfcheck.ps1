@@ -37,6 +37,7 @@ function Info($label, $detail) {
 Write-Output ""
 Write-Output "Worklog self-check - $(Get-Date -Format 'ddd d MMM yyyy HH:mm')"
 Write-Output ("Work root:    $WorkRoot")
+Write-Output ("Repos root:   $(Get-ReposRoot)")
 Write-Output ("Worklog root: $Worklog")
 Write-Output ("-" * 78)
 

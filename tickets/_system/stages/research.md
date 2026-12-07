@@ -30,7 +30,7 @@ Read first:
   path explicitly to Grep and Glob — they skip the hidden `.research` folder
   otherwise.
 - **Ticket branch**, if one exists: use read-only git against the working repo
-  `{{WORK_ROOT}}\<repo>`:
+  `{{REPOS_ROOT}}\<repo>`:
   `git log --oneline origin/main..<branch>`,
   `git diff --stat origin/main...<branch>`, `git show <branch>:<path>`.
 - **Never** check out, commit, stash or edit in either location.

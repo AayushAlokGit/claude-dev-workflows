@@ -79,7 +79,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Config my-confi
 | Config key | What it is |
 | --- | --- |
 | `workRoot` | The folder that holds your repos. `worklog\` and `tickets\` are created here, and hooks only fire for sessions under it. In JSON, double the backslashes: `C:\\work\\acme` |
-| `repos` | Repo folder names under `workRoot`, each with a short role |
+| `reposRoot` | Optional. Where the repos are, if not in `workRoot` (e.g. keep `worklog` and `tickets` in a synced folder and clone repos to `C:\\repos`). Hooks also fire for sessions under it, and the research trees go in `<reposRoot>\.research` |
+| `repos` | Optional. Repo folder names under `reposRoot` (or `workRoot`), each with a short role, to limit the ticket workflow to those. Leave it out and every git repo found there is used, so a newly cloned repo is picked up with no config change |
 | `ticketPrefix`, `tracker.siteUrl`, `tracker.cloudId` | Your JIRA project and site. The cloudId comes from the Atlassian MCP's `getAccessibleAtlassianResources` |
 | `github.org` | Used by `/ticket-retro` to find the merged PR |
 | `notion.*` | Optional. The "Daily Work Log" database that `/work-sync-notion` writes to |

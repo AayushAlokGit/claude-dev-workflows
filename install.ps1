@@ -41,15 +41,22 @@ $Repo = $PSScriptRoot
 
 # --- 1. config ---------------------------------------------------------------
 $cfg = Get-Content $Config -Raw -Encoding utf8 | ConvertFrom-Json
-foreach ($k in 'userName','workRoot','repos','ticketPrefix') {
+foreach ($k in 'userName','workRoot','ticketPrefix') {
   if (-not $cfg.$k) { throw "config: '$k' is required (see config.example.json)" }
 }
-$repoNames = @($cfg.repos | ForEach-Object { if ($_.name) { $_.name } else { [string]$_ } })
-if (-not $repoNames.Count) { throw "config: 'repos' needs at least one repo" }
+# repos is optional: without it, every git repo under reposRoot (or workRoot)
+# is found at run time, so cloning a new repo needs no config change.
+$repoNames = @($cfg.repos | Where-Object { $_ } | ForEach-Object { if ($_.name) { $_.name } else { [string]$_ } })
 
 $WorkRoot    = $cfg.workRoot.TrimEnd('\','/')
 if (-not (Test-Path $WorkRoot -PathType Container)) {
   throw "config: workRoot '$WorkRoot' does not exist - it should be the folder that already holds your repos"
+}
+# Optional reposRoot: repos may live outside the work root (e.g. worklog and
+# tickets in a synced folder, repos cloned to a local folder).
+$ReposRoot = if ($cfg.reposRoot) { $cfg.reposRoot.TrimEnd('\','/') } else { $WorkRoot }
+if (-not (Test-Path $ReposRoot -PathType Container)) {
+  throw "config: reposRoot '$ReposRoot' does not exist - it should be the folder that holds your repos"
 }
 $WorklogRoot = Join-Path $WorkRoot 'worklog'
 $TicketsRoot = Join-Path $WorkRoot 'tickets'
@@ -61,10 +68,11 @@ $vars = [ordered]@{
   'WORK_ROOT'             = $WorkRoot
   'WORKLOG_ROOT'          = $WorklogRoot
   'TICKETS_ROOT'          = $TicketsRoot
-  'RESEARCH_ROOT'         = (Join-Path $WorkRoot '.research')
+  'REPOS_ROOT'            = $ReposRoot
+  'RESEARCH_ROOT'         = (Join-Path $ReposRoot '.research')
   'TICKETS_ROOT_JSON'     = (ConvertTo-Json -InputObject $TicketsRoot -Compress)
-  'REPOS'                 = ($repoNames -join ', ')
-  'REPOS_JSON'            = (ConvertTo-Json -InputObject $repoNames -Compress)
+  'REPOS'                 = $(if ($repoNames.Count) { $repoNames -join ', ' } else { "every git repo under $ReposRoot" })
+  'REPOS_JSON'            = $(if ($repoNames.Count) { ConvertTo-Json -InputObject $repoNames -Compress } else { '[]' })
   'TICKET_PREFIX'         = $cfg.ticketPrefix
   'TRACKER_SITE_URL'      = (Get-Field $cfg.tracker 'siteUrl')
   'TRACKER_CLOUD_ID'      = (Get-Field $cfg.tracker 'cloudId')
@@ -267,7 +275,9 @@ if ($targets -contains 'copilot') {
   $b += $begin
   $b += '## Work workflows (written by claude-dev-workflows install.ps1 - edits inside this block are overwritten)'
   $b += ''
-  $b += "These apply when working under ``$WorkRoot``."
+  $scope = "``$WorkRoot``"
+  if ($ReposRoot -ne $WorkRoot) { $scope += " or ``$ReposRoot``" }
+  $b += "These apply when working under $scope."
   if ($hasWorklog) {
     $b += ''
     $b += '### Worklog'

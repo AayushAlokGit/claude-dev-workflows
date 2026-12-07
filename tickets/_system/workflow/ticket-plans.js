@@ -12,14 +12,15 @@ export const meta = {
 
 // Orchestration only. What each agent does lives in _system\stages\*.md, so the
 // procedure can be edited as markdown without touching this file.
-// VAULT and REPOS are filled in by install.ps1 from config.json.
+// VAULT is filled in by install.ps1. REPOS comes from args.repos (the REPOS:
+// line ticket-research-trees.ps1 prints), falling back to config's repos list.
 const VAULT = {{TICKETS_ROOT_JSON}}
 const STAGE = name => `${VAULT}\\_system\\stages\\${name}.md`
-const REPOS = {{REPOS_JSON}}
 
-const { tickets, date, refresh = false } = args || {}
+const { tickets, date, refresh = false, repos } = args || {}
+const REPOS = Array.isArray(repos) && repos.length ? repos : {{REPOS_JSON}}
 if (!Array.isArray(tickets) || !tickets.length || !date) {
-  throw new Error('args must be {tickets: ["PROJ-1234"], date: "YYYY-MM-DD", refresh?: boolean}')
+  throw new Error('args must be {tickets: ["PROJ-1234"], date: "YYYY-MM-DD", refresh?: boolean, repos?: string[]}')
 }
 
 const STR = { type: 'string' }
@@ -44,7 +45,7 @@ const INTAKE = {
       items: {
         type: 'object',
         properties: {
-          name: { type: 'string', enum: REPOS },
+          name: REPOS.length ? { type: 'string', enum: REPOS } : STR,
           depth: { type: 'string', enum: ['full', 'light'], description: 'full = the problem lives here; light = sibling/parity check only' },
           why: STR,
           branch: STR,
@@ -118,7 +119,7 @@ const results = await pipeline(
 
   async key => {
     const intake = await agent(
-      `${head(key)}\nRead and follow ${STAGE('intake')}.\nRefresh requested: ${refresh}.`,
+      `${head(key)}\nRead and follow ${STAGE('intake')}.\nRefresh requested: ${refresh}.\nAvailable repos: ${REPOS.join(', ') || 'none'}.`,
       { label: `intake:${key}`, phase: 'Intake', schema: INTAKE },
     )
     if (!intake) return { key, status: 'failed', stage: 'intake' }

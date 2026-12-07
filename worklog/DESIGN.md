@@ -166,7 +166,7 @@ rather than copied into each script:
 
 | Function | Purpose |
 |---|---|
-| `Test-WorkScope` | True only at or under `{{WORK_ROOT}}`. Compares whole path segments, so a sibling like `acme-archive` next to `acme` does not wrongly match a bare prefix |
+| `Test-WorkScope` | True only at or under `{{WORK_ROOT}}`, or `{{REPOS_ROOT}}` when `reposRoot` is set. Compares whole path segments, so a sibling like `acme-archive` next to `acme` does not wrongly match a bare prefix |
 | `Read-HookInput` | Parses the hook's stdin JSON, returning `$null` rather than throwing — a hook must never fail the session it is attached to |
 | `Get-WorkRoot` / `Get-WorklogRoot` | Paths derived from the library's own location (work root = parent of the worklog folder) |
 | `Get-SessionShortId` | Filename-safe short session id (first 8 characters) |

@@ -51,8 +51,10 @@ every intake fails, and a failed fetch can look like a skip.
 powershell -NoProfile -File "<vault>\_system\scripts\ticket-research-trees.ps1"
 ```
 
-This fetches each repo listed in `{{WORK_ROOT}}\workflows.config.json` and
-points `{{RESEARCH_ROOT}}\<repo>` at `origin/main`. It runs once here, not per
+This fetches every git repo under `{{REPOS_ROOT}}` (or only those in `repos`
+in `{{WORK_ROOT}}\workflows.config.json`, if that list is set) and points
+`{{RESEARCH_ROOT}}\<repo>` at `origin/main`. Its last line is `REPOS: [...]`,
+the repos research can use: pass that list to the workflow in step 3. It runs once here, not per
 ticket, because parallel agents would otherwise fetch the same repo
 concurrently. If a repo prints `FAILED`, tell the user and continue. Research
 on that repo will read a stale tree, so say so.
@@ -65,7 +67,7 @@ Say roughly what it will cost before starting: 5–11 agents per ticket
 
 Call the Workflow tool:
 - `scriptPath`: `{{TICKETS_ROOT}}\_system\workflow\ticket-plans.js`
-- `args`: `{"tickets": ["{{TICKET_PREFIX}}-1234", ...], "date": "<today YYYY-MM-DD>", "refresh": <bool>}`, passed as a real JSON object, not a string
+- `args`: `{"tickets": ["{{TICKET_PREFIX}}-1234", ...], "date": "<today YYYY-MM-DD>", "refresh": <bool>, "repos": <the REPOS list from step 2>}`, passed as a real JSON object, not a string
 
 It runs in the background. Wait for the completion notification. Do not poll,
 and do not start researching the tickets yourself in the meantime.
