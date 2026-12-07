@@ -27,4 +27,5 @@ approves anything.
 Finish by showing:
 - the `retro.md` lessons
 - each wiki page changed, with a short diff summary
+- the knowledge base update items added, if a knowledge base is configured
 - the updated INDEX line

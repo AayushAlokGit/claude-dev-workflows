@@ -87,6 +87,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Config my-confi
 | `impactTerms` | How your team measures impact, e.g. `customer, revenue or staff-time` |
 | `checkpointIntervalMinutes` | How often the `Stop` hook asks for a checkpoint |
 | `contextFile` | Optional. A Markdown file of your own that the `SessionStart` hook adds to every session under `workRoot` or `reposRoot` (first 150 lines), e.g. which knowledge bases and tool repos to use. Relative paths are under `workRoot`. Default: `<workRoot>\session-context.md`, if it exists |
+| `knowledgeBase` | Optional. A knowledge base of your own that `/ticket-retro` feeds: platform lessons are proposed as items to add to it instead of `_wiki\<concept>.md`. `addItemScript` = script that queues an item (`-Text -Evidence -Ticket -From retro [-Affects]`); `addItemInstructions` = optional text to follow instead of calling the script directly; `name` = how to refer to it |
 
 Then restart Claude Code, run `/mcp` to log in, and run both self-checks. The
 installer prints their commands. Fill in `tickets\_wiki\repos.md` so intake
