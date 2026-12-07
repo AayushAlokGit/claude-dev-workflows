@@ -13,7 +13,7 @@ memory. Sessions capture what happened as it happens; a consolidation step turns
 the day's captures into one readable log; a further step formats that log into
 the standup framework, filling ticket titles and statuses from the tracker.
 
-**The goal is not note-taking. It is that standup and checkout become a paste,
+**The goal is not note-taking. It is that standup becomes a paste,
 not a recall exercise.**
 
 Secondary benefits:

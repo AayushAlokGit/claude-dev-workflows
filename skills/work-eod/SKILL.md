@@ -1,6 +1,6 @@
 ---
 name: work-eod
-description: End-of-day checkout. Merges today's session worklog files into one consolidated daily log, reconciles open TODOs, and produces a summary to post at checkout. Purely local - never calls Notion or the tracker.
+description: End-of-day checkout. Merges today's session worklog files into one consolidated daily log, reconciles open TODOs, and asks what happened outside sessions. No checkout post: the next standup picks up the day's blockers. Purely local - never calls Notion or the tracker.
 ---
 
 # Checkout
@@ -110,11 +110,11 @@ already reconciled or dropped. Append it — never rewrite the inbox — so
 
 Running checkout twice appends a second watermark; the hook uses the last one.
 
-### 7. Show the checkout post
+### 7. Finish
 
-Print the Summary plus blockers as a short message the user can post directly.
-It is read by PMs: plain language only, nothing from Tech or Evidence except a
-PR number in brackets where useful.
+Tell the user the path of the daily file and the watermark line. Do not write a
+checkout post: the next `/work-standup` reads this file and surfaces its
+blockers and Next items.
 
 ## Formatting constraint
 

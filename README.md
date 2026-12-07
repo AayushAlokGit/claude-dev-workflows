@@ -5,7 +5,7 @@ use on a real product team and were then rewritten to fit any company.
 
 | System | What it does for you | You type |
 | --- | --- | --- |
-| **Worklog** | Writes the day down while you work, so standup and end-of-day checkout become a paste rather than an effort to remember | `/work-checkpoint` · `/work-eod` · `/work-standup` · `/work-sync-notion` |
+| **Worklog** | Writes the day down while you work, so standup becomes a paste rather than an effort to remember | `/work-checkpoint` · `/work-eod` · `/work-standup` · `/work-sync-notion` |
 | **Ticket workflow** | Turns a JIRA ticket into a short, **verified** `plan.md` before you write code, then learns from what actually shipped | `/ticket-plan PROJ-1234` · `/ticket-retro PROJ-1234` |
 
 They work alone or together. Installed together, the worklog tells the ticket
