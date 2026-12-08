@@ -57,7 +57,7 @@ server with `/mcp` — otherwise every intake fails, and a failed fetch can look
 like a skip.
 
 ```
-powershell -NoProfile -File "<vault>\_system\scripts\ticket-research-trees.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\ticket-research-trees.ps1"
 ```
 
 This fetches every git repo under `{{REPOS_ROOT}}` (or only those in `repos`
@@ -295,7 +295,7 @@ For every ticket with `status: planned`:
    else in the worklog.
    ```
    $append = "{{WORKLOG_ROOT}}\scripts\worklog-append.ps1"
-   powershell -NoProfile -File $append -Type <TYPE> -Ticket "<KEY>" -Text "<text>" -SessionId "<first 8 chars of session id>"
+   powershell -NoProfile -ExecutionPolicy Bypass -File $append -Type <TYPE> -Ticket "<KEY>" -Text "<text>" -SessionId "<first 8 chars of session id>"
    ```
    The session id is in the `Worklog:` note the SessionStart hook added to
    your context; leave `-SessionId` out if it is not there.

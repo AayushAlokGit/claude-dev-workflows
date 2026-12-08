@@ -2,7 +2,7 @@
   Verifies the ticket workflow is wired up. Read-only - checks things exist
   and point where they should; changes nothing.
 
-    powershell -NoProfile -File "<tickets vault>\_system\scripts\ticket-selfcheck.ps1"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "<tickets vault>\_system\scripts\ticket-selfcheck.ps1"
 
   Every check names what it looked at, so a failure says where to go next.
 

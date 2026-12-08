@@ -55,7 +55,7 @@ function Write-HookResult([string]$UserMessage, [string]$ClaudeContext) {
 }
 
 $short     = Get-SessionShortId $sid
-$recordCmd = "powershell -NoProfile -File `"$Root\scripts\worklog-record.ps1`" -SessionId $sid"
+$recordCmd = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$Root\scripts\worklog-record.ps1`" -SessionId $sid"
 
 # Shared session context: the user's own notes for every in-scope session,
 # recorded or not (e.g. which knowledge bases and tool repos to use). Read from

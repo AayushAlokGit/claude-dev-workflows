@@ -2,7 +2,7 @@
   Turns worklog recording on for one session. Recording is opt-in: until this
   runs, the facts and checkpoint hooks ignore the session.
 
-    powershell -NoProfile -File "<worklog root>\scripts\worklog-record.ps1" -SessionId <session uuid>
+    powershell -NoProfile -ExecutionPolicy Bypass -File "<worklog root>\scripts\worklog-record.ps1" -SessionId <session uuid>
 
   Creates <worklog>\.state\recording-<short id> and today's session file if
   they do not exist. Safe to run again: it only reports that recording is on.

@@ -355,7 +355,7 @@ later needs no rewrite:
 Nothing here should depend on remembering that it works. Run:
 
 ```
-powershell -NoProfile -File "{{WORKLOG_ROOT}}\scripts\worklog-selfcheck.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "{{WORKLOG_ROOT}}\scripts\worklog-selfcheck.ps1"
 ```
 
 It checks the scripts, the shared library, the config file, all four hooks

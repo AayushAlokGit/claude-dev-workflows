@@ -61,7 +61,7 @@ exactly as received.
 - **Images:** open every one (Read tool) and describe what it shows.
 - **Videos** (`.mov .mp4 .webm .m4v`): extract frames, then look at them:
   ```
-  powershell -NoProfile -File "<vault>\_system\scripts\ticket-frames.ps1" -Video "<vault>\<KEY>\raw\<file>"
+  powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\ticket-frames.ps1" -Video "<vault>\<KEY>\raw\<file>"
   ```
   Frames land in `raw\frames\<video>\f01-0m24s.jpg`. Open them in order and
   write down what happens, with timestamps. The recording is often the only
@@ -94,7 +94,7 @@ ten keyword matches.
 ## 6. Ticket branches
 
 ```
-powershell -NoProfile -File "<vault>\_system\scripts\ticket-research-trees.ps1" -Ticket <KEY> -NoSync
+powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\ticket-research-trees.ps1" -Ticket <KEY> -NoSync
 ```
 
 This lists branches named after the ticket and how far each is ahead of main.

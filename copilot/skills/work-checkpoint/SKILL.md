@@ -33,7 +33,7 @@ session's file.
 session UUID:
 
 ```
-powershell -NoProfile -File "{{WORKLOG_ROOT}}\scripts\worklog-record.ps1" -SessionId <full session uuid>
+powershell -NoProfile -ExecutionPolicy Bypass -File "{{WORKLOG_ROOT}}\scripts\worklog-record.ps1" -SessionId <full session uuid>
 ```
 
 It is safe to re-run, and it prints the session's log file. Echo that line.
@@ -113,7 +113,7 @@ A quick "note that X" from the user is not a checkpoint — append it to the sha
 inbox instead:
 
 ```
-powershell -NoProfile -File "{{WORKLOG_ROOT}}\scripts\worklog-append.ps1" -Type TODO -Text "..." -Ticket "{{TICKET_PREFIX}}-1234" -Repo "<repo>" -SessionId "<id>"
+powershell -NoProfile -ExecutionPolicy Bypass -File "{{WORKLOG_ROOT}}\scripts\worklog-append.ps1" -Type TODO -Text "..." -Ticket "{{TICKET_PREFIX}}-1234" -Repo "<repo>" -SessionId "<id>"
 ```
 
 Types: `TODO`, `NOTE`, `DISCOVERED`, `BLOCKER`. Re-read today's `inbox.md`

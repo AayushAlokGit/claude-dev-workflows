@@ -4,7 +4,7 @@
   creates and deletes one temporary file).
 
   Run it from anywhere:
-    powershell -NoProfile -File "<worklog root>\scripts\worklog-selfcheck.ps1"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "<worklog root>\scripts\worklog-selfcheck.ps1"
 
   Every check names the file it looked at, so a failure says where to go next.
 

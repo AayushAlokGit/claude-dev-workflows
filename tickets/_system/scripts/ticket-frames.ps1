@@ -7,7 +7,7 @@
   least every -MaxGap seconds on static stretches, then thins evenly to
   -MaxFrames. File names carry the timestamp, so a plan can cite "0m24s".
 
-    powershell -NoProfile -File ticket-frames.ps1 -Video "<ticket>\raw\bug.mov"
+    powershell -NoProfile -ExecutionPolicy Bypass -File ticket-frames.ps1 -Video "<ticket>\raw\bug.mov"
 
   Output: <video dir>\frames\<video name>\f01-0m24s.jpg ...  (one line printed per frame)
 #>

@@ -443,7 +443,7 @@ skipped, INDEX still grows but the wiki stays thin.
 
 **Check the wiring** (read-only):
 ```
-powershell -NoProfile -File "{{TICKETS_ROOT}}\_system\scripts\ticket-selfcheck.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "{{TICKETS_ROOT}}\_system\scripts\ticket-selfcheck.ps1"
 ```
 It covers stage files, templates, the workflow script, both skills, the
 config file, ffmpeg, git, gh, the research trees, the Atlassian MCP config,

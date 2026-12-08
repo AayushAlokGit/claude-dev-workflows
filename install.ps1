@@ -284,9 +284,9 @@ if ($targets -contains 'copilot') {
     $b += "- Worklog root: ``$WorklogRoot``. Consolidated days are in ``daily\<date>.md``; each ``<date>\`` folder holds ``inbox.md`` and one ``session-<id8>.md`` per recorded session."
     $b += '- Recording is opt-in per session. A SessionStart hook adds a "Worklog:" note to your context that names this session''s id.'
     $b += '- When the user says "record this session" (or similar), run the command below with the FULL session id from that note, and echo the line it prints. If no session id is in your context, say so and ask - never invent one:'
-    $b += "  ``powershell -NoProfile -File ""$WorklogRoot\scripts\worklog-record.ps1"" -SessionId <session id>``"
+    $b += "  ``powershell -NoProfile -ExecutionPolicy Bypass -File ""$WorklogRoot\scripts\worklog-record.ps1"" -SessionId <session id>``"
     $b += '- When the user says "note that X" (also "TODO: X", "blocker: X"), append it to today''s inbox with the script below - never edit inbox.md directly. Re-read today''s inbox first to avoid duplicates, then echo the line the script prints:'
-    $b += "  ``powershell -NoProfile -File ""$WorklogRoot\scripts\worklog-append.ps1"" -Type NOTE|TODO|DISCOVERED|BLOCKER -Text ""X"" [-Ticket ""$($cfg.ticketPrefix)-1234""] [-Repo ""<repo>""] [-SessionId ""<first 8 chars of session id>""]``"
+    $b += "  ``powershell -NoProfile -ExecutionPolicy Bypass -File ""$WorklogRoot\scripts\worklog-append.ps1"" -Type NOTE|TODO|DISCOVERED|BLOCKER -Text ""X"" [-Ticket ""$($cfg.ticketPrefix)-1234""] [-Repo ""<repo>""] [-SessionId ""<first 8 chars of session id>""]``"
     $b += '- When a hook says it is time for a worklog checkpoint, use the work-checkpoint skill, then carry on.'
     $b += '- Skills: /work-checkpoint, /work-eod, /work-standup, /work-sync-notion.'
   }
@@ -328,9 +328,9 @@ Write-Output ''
 Write-Output 'Next:'
 if ($targets -contains 'claude')  { Write-Output '  - Claude Code: restart it, then run /mcp and log in to Atlassian (and Notion if you use /work-sync-notion).' }
 if ($targets -contains 'copilot') { Write-Output '  - Copilot CLI: restart it; check /skills, and /mcp for the atlassian server login.' }
-if ($systems -contains 'worklog') { Write-Output "  - powershell -NoProfile -File `"$WorklogRoot\scripts\worklog-selfcheck.ps1`"$tArg" }
+if ($systems -contains 'worklog') { Write-Output "  - powershell -NoProfile -ExecutionPolicy Bypass -File `"$WorklogRoot\scripts\worklog-selfcheck.ps1`"$tArg" }
 if ($systems -contains 'tickets') {
-  Write-Output "  - powershell -NoProfile -File `"$TicketsRoot\_system\scripts\ticket-selfcheck.ps1`"$tArg"
+  Write-Output "  - powershell -NoProfile -ExecutionPolicy Bypass -File `"$TicketsRoot\_system\scripts\ticket-selfcheck.ps1`"$tArg"
   Write-Output "  - Fill in $TicketsRoot\_wiki\repos.md - the ticket workflow picks repos from it."
 }
 Write-Output ''

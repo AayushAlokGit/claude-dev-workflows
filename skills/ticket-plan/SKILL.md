@@ -48,7 +48,7 @@ key. If it fails or times out, stop and ask the user to run `/mcp` — otherwise
 every intake fails, and a failed fetch can look like a skip.
 
 ```
-powershell -NoProfile -File "<vault>\_system\scripts\ticket-research-trees.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\ticket-research-trees.ps1"
 ```
 
 This fetches every git repo under `{{REPOS_ROOT}}` (or only those in `repos`
@@ -88,7 +88,7 @@ For every ticket with `status: planned`:
    else in the worklog.
    ```
    $append = "{{WORKLOG_ROOT}}\scripts\worklog-append.ps1"
-   powershell -NoProfile -File $append -Type <TYPE> -Ticket "<KEY>" -Text "<text>" -SessionId "<first 8 chars of session id>"
+   powershell -NoProfile -ExecutionPolicy Bypass -File $append -Type <TYPE> -Ticket "<KEY>" -Text "<text>" -SessionId "<first 8 chars of session id>"
    ```
    Per planned ticket, append:
    - one **NOTE**: `Plan written (<confidence> confidence, verify <verdict>): tickets\<KEY>\plan.md`

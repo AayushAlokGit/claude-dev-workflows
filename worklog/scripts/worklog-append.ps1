@@ -4,7 +4,7 @@
   lock and retries rather than clobbering a concurrent writer.
 
   Example:
-    powershell -NoProfile -File "<worklog>\scripts\worklog-append.ps1" `
+    powershell -NoProfile -ExecutionPolicy Bypass -File "<worklog>\scripts\worklog-append.ps1" `
       -Type TODO -Text "Check the nightly import handles the new CSV format" `
       -Ticket "PROJ-1234" -Repo "api" -SessionId "1a2b3c4d"
 #>

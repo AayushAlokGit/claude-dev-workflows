@@ -8,7 +8,7 @@
   branches. The leading dot keeps ripgrep and Glob from surfacing these copies
   in ordinary searches from the work root.
 
-    powershell -NoProfile -File ticket-research-trees.ps1 [-Ticket PROJ-1234]
+    powershell -NoProfile -ExecutionPolicy Bypass -File ticket-research-trees.ps1 [-Ticket PROJ-1234]
 
   Repos come from <work root>\workflows.config.json (repos[].name); -Repos
   overrides. Each repo's working checkout is expected at <work root>\<repo>.

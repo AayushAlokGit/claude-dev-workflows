@@ -71,7 +71,7 @@ approved item as `knowledgeBase.addItemInstructions` says, if set; otherwise
 run this and echo the line it prints:
 
 ```
-powershell -NoProfile -File "<knowledgeBase.addItemScript>" -Text "<fact>" -Evidence "<evidence>" -Ticket <KEY> -From retro [-Affects <note>]
+powershell -NoProfile -ExecutionPolicy Bypass -File "<knowledgeBase.addItemScript>" -Text "<fact>" -Evidence "<evidence>" -Ticket <KEY> -From retro [-Affects <note>]
 ```
 
 This only queues the items. Never edit the knowledge base's notes here.
