@@ -20,6 +20,13 @@
   Adjust the relative path to match where the calling script sits.
 #>
 
+# Hook stdout must be UTF-8. Windows PowerShell 5.1 otherwise writes in the
+# console's legacy code page: characters it cannot map (e.g. the arrows in
+# session-context.md) come out as 0x1A, a raw control character that makes the
+# JSON payload invalid, so the harness discards it. No BOM.
+try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
+$OutputEncoding = New-Object System.Text.UTF8Encoding $false
+
 # The work root - two levels up from worklog\lib. Derived from this file's own
 # location, so moving the whole folder needs no edits anywhere.
 function Get-WorkRoot {
