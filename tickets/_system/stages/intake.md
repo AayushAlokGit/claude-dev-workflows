@@ -40,7 +40,7 @@ parent's plan names its sub-tasks where the fix must also land.
 | No `<KEY>\` folder | `new` |
 | `plan.md` exists and `refresh` was requested | `refresh` |
 | `plan.md` exists, no refresh requested | `skip` — stop here and return |
-| Folder exists without `plan.md`, holding only `inputs\` and/or `raw\` | `new` |
+| Folder exists without `plan.md`, holding only `inputs\` and/or `jira-attachments\` | `new` |
 | Folder exists without `plan.md`, with other files (notes kept before this workflow) | `legacy` |
 
 **A plan is never refreshed automatically.** In `skip` mode, still say whether
@@ -61,13 +61,14 @@ before anything else. Start with the entry-point document (`README.md`,
 `Implementation*`), then skim the rest by heading. Budget about 150 KB of
 reading. Never read media. Never rename, move or delete existing files.
 
-## 3. Attachments → `raw\`
+## 3. Attachments → `jira-attachments\`
 
 For each attachment: `discover` → `downloadJiraIssueAttachment` (executeRead)
-with `outputPath` = `<vault>\<KEY>\raw\<filename>`, then run the returned
+with `outputPath` = `<vault>\<KEY>\jira-attachments\<filename>`, then run the returned
 `downloadCommand` immediately — the URL expires in minutes. Skip a file that is
-already there at the same size. Put nothing else in `raw\`: it holds sources
-exactly as received.
+already there at the same size. Put nothing else in `jira-attachments\`: it holds sources
+exactly as received. (Tickets planned before 2026-12-22 have it as `raw\`:
+treat that folder the same way, and leave its name as it is.)
 
 - **Images:** open every one (Read tool) and describe what it shows.
 - **Videos** (any length): capture **all the critical information** in the
@@ -114,7 +115,7 @@ screen names, table names, vendor and product names, feature words, error
 text. Search:
 1. `<vault>\INDEX.md` — one line per past ticket
 2. `<vault>\_wiki\*.md`
-3. every `*.md` under `<vault>`, excluding `raw\` folders and this ticket
+3. every `*.md` under `<vault>`, excluding `jira-attachments\`, `raw\` and `inputs\` folders and this ticket
 
 Record each real hit (ticket, file, why it is relevant). Drop coincidental
 matches. A past ticket that touched the same file or table is worth more than

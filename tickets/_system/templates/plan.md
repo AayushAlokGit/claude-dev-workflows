@@ -91,4 +91,4 @@ this table **and** unique in the repo. Where it is not (a repo with two
 
 ## Sources
 - Research: `research/<repo>.md`
-- Evidence: `raw/<file>` (frame `0m24s`), past tickets [[<KEY>]]
+- Evidence: `jira-attachments/<file>` (frame `0m24s`), past tickets [[<KEY>]]

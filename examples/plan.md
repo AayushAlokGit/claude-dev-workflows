@@ -33,7 +33,7 @@ reference.
 - [confirmed] duplicate charges carry *different* idempotency keys for the
   same draft (prod query, `research/web.md` § Q2)
 - [confirmed] the customer pressed Pay again after an error toast
-  (`raw/retry.mp4`, frames `0m12s`, `0m19s`)
+  (`jira-attachments/retry.mp4`, frames `0m12s`, `0m19s`)
 - [inferred] the first request succeeded at the provider after the client gave
   up at 15 s — no request logs were checked. Manual test step 3 observes it.
 
@@ -125,5 +125,5 @@ the same 12 months [confirmed] (same query, `research/mobile.md`).
 
 ## Sources
 - Research: `research/web.md` (full), `research/mobile.md` (light)
-- Evidence: `raw/retry.mp4` (frames `0m04s`–`0m23s`), prod counts in `research/web.md`
+- Evidence: `jira-attachments/retry.mp4` (frames `0m04s`–`0m23s`), prod counts in `research/web.md`
 - Past tickets: [[PROJ-1101]] (added saved cards; introduced `useSubmitOrder`)

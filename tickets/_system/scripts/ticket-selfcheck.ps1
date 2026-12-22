@@ -141,9 +141,9 @@ else { Info "worklog link" "not installed (optional) - plans are not copied into
 # --- state -------------------------------------------------------------------
 $tickets = @(Get-ChildItem $Vault -Directory | Where-Object { $_.Name -match '^[A-Z][A-Z0-9]*-\d+$' })
 $planned = @($tickets | Where-Object { Test-Path (Join-Path $_.FullName 'plan.md') })
-# Legacy = no plan.md and something besides inputs\ / raw\ (same rule as intake step 2).
+# Legacy = no plan.md and something besides inputs\ / jira-attachments\ (older: raw\) - same rule as intake step 2.
 $unplanned = @($tickets | Where-Object { -not (Test-Path (Join-Path $_.FullName 'plan.md')) })
-$legacy  = @($unplanned | Where-Object { @(Get-ChildItem $_.FullName -Force | Where-Object { $_.Name -notin 'inputs', 'raw' }).Count -gt 0 })
+$legacy  = @($unplanned | Where-Object { @(Get-ChildItem $_.FullName -Force | Where-Object { $_.Name -notin 'inputs', 'jira-attachments', 'raw' }).Count -gt 0 })
 $pending = $unplanned.Count - $legacy.Count
 $indexed = [string](Get-Content (Join-Path $Vault 'INDEX.md') -Raw -Encoding utf8)
 $unindexed = @($tickets | Where-Object { $indexed -notmatch [regex]::Escape("**$($_.Name)**") })

@@ -138,7 +138,7 @@ script only decides what runs, in what order, and what runs in parallel.
 ### 1. Intake — `stages\intake.md`
 
 - **Fetches** the ticket, all comments and links (Atlassian MCP, read-only).
-- **Downloads attachments** into `raw\`. The MCP returns a short-lived signed
+- **Downloads attachments** into `jira-attachments\`. The MCP returns a short-lived signed
   URL plus a `curl` command, which is run immediately.
 - **Looks at every attachment:** images are opened, videos are turned into
   frames and viewed, and Loom links are read through their transcripts. This
@@ -274,7 +274,7 @@ they can be rebuilt:
 | File | Written by | Rebuildable? |
 | --- | --- | --- |
 | `inputs\` | you: any file you drop in (transcripts, docs, screenshots); intake reads all of it | **no** — never touched by the workflow |
-| `raw\` | downloaded from the tracker | yes |
+| `jira-attachments\` | downloaded from the tracker (`raw\` in tickets planned before 2026-12-22) | yes |
 | `research\frames\<video>\` | intake, from any video: whatever it needs to capture the video's critical information (no fixed method) | yes |
 | `ticket.md` — ticket verbatim, acceptance criteria | intake | yes, overwritten on refresh |
 | `research\context.md` — prior work, recall, branches, attachment digest | intake | yes |
@@ -282,8 +282,8 @@ they can be rebuilt:
 | `plan.md` | plan writer + verifier, then you | **no** — once you edit it, it's yours |
 | `retro.md` | retro, with you | **no** — the lessons exist only here |
 
-Sources (`raw\`, `inputs\`) are never edited, so notes can always be traced back to them.
-A folder holding only `inputs\` or `raw\` is still planned as a `new` ticket.
+Sources (`jira-attachments\`, `inputs\`) are never edited, so notes can always be traced back to them.
+A folder holding only `inputs\` or `jira-attachments\` is still planned as a `new` ticket.
 
 **Legacy folders.** If you already keep a folder of notes per ticket, drop it
 in as `<KEY>\`. It is not migrated, because worklogs and PRs may cite its file

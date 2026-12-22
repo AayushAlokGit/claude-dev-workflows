@@ -21,7 +21,7 @@ of truth the plan is checked against.>
 ## Attachments
 | File | What it shows |
 | --- | --- |
-| `raw/<file>` | <one line; for videos, the key frames with timestamps> |
+| `jira-attachments/<file>` | <one line; for videos, the key frames with timestamps> |
 
 ## Links
 - <linked issues, Loom (with transcript summary), Confluence, Slack threads>
