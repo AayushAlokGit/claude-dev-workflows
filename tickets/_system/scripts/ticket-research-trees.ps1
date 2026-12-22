@@ -8,19 +8,19 @@
   branches. The leading dot keeps ripgrep and Glob from surfacing these copies
   in ordinary searches from the work root.
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File ticket-research-trees.ps1 [-Ticket PROJ-1234]
+    powershell -NoProfile -ExecutionPolicy Bypass -File ticket-research-trees.ps1
 
   Repos come from <work root>\workflows.config.json (repos[].name); -Repos
   overrides. Each repo's working checkout is expected at <work root>\<repo>.
 
-  With -Ticket, also lists branches named after the ticket and how far each
-  is ahead of main - a carried ticket's real state lives on its branch.
+  A repo with git submodules (.gitmodules) also gets every submodule filled
+  in, recursively, each at its own remote default branch - a plain worktree
+  leaves submodule folders empty.
   -NoSync skips fetch and update: parallel ticket agents use it so they never
   run git fetch on the same repo at once. The skill syncs once, up front.
 #>
 [CmdletBinding()]
 param(
-  [string]$Ticket = '',
   [string[]]$Repos = @(),
   [switch]$NoSync
 )
@@ -78,14 +78,16 @@ foreach ($r in $Repos) {
     Write-Output ("{0,-17} {1}  ({2}: {3})" -f $r, $tree, $main, $head)
     $ok += $r
 
-    if ($Ticket) {
-      # Case-insensitive: teams mix PROJ-1234 and proj-1234 in branch names.
-      $branches = @(Invoke-Git -C $repo branch -a --ignore-case --list "*$Ticket*" --format='%(refname:short)') | Where-Object { $_ }
-      foreach ($b in $branches) {
-        $ahead = (Invoke-Git -C $repo rev-list --count "$main..$b") -join ''
-        Write-Output ("{0,-17}   branch {1}  ({2} commits ahead of {3})" -f '', $b, $ahead, $main)
+    # Submodules: fill them in at each one's own default branch. A failure is
+    # reported but does not drop the parent repo.
+    if (-not $NoSync -and (Test-Path (Join-Path $tree '.gitmodules'))) {
+      try {
+        Invoke-Git -C $tree submodule update --init --recursive --remote --force --quiet | Out-Null
+        $subs = @(Invoke-Git -C $tree submodule status --recursive) | Where-Object { $_ }
+        Write-Output ("{0,-17}   {1} submodules at their default branches" -f '', $subs.Count)
+      } catch {
+        Write-Output ("{0,-17}   FAILED submodules - {1}" -f '', $_.Exception.Message)
       }
-      if (-not $branches.Count) { Write-Output ("{0,-17}   no branches matching *{1}*" -f '', $Ticket) }
     }
   } catch {
     Write-Output ("{0,-17} FAILED - {1}" -f $r, $_.Exception.Message)

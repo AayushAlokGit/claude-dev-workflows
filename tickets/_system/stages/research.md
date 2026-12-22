@@ -20,19 +20,23 @@ Read first:
 - `<vault>\<KEY>\ticket.md` — the problem, verbatim
 - `<vault>\<KEY>\research\context.md` — prior work, recall hits, branches, what the attachments show
 - your repo's section of `<vault>\_wiki\repos.md`
+- the **team rules** that section names, if any: the parts that bear on what
+  the ticket touches. Research against them, and note in your write-up where
+  the current code or a likely fix would depart from them.
 
 `<vault>` = `{{TICKETS_ROOT}}`
 
 ## Where to read code
 
-- **Main:** `{{RESEARCH_ROOT}}\<repo>` is a detached checkout of
-  `origin/main`, refreshed at the start of the run. Research there. Pass that
-  path explicitly to Grep and Glob — they skip the hidden `.research` folder
-  otherwise.
+- **Default branch:** `{{RESEARCH_ROOT}}\<repo>` is a detached checkout of
+  the repo's default branch (`origin/HEAD`: `master`, `develop` or `main`,
+  depending on the repo), refreshed at the start of the run. Research there.
+  Pass that path explicitly to Grep and Glob — they skip the hidden `.research`
+  folder otherwise.
 - **Ticket branch**, if one exists: use read-only git against the working repo
-  `{{REPOS_ROOT}}\<repo>`:
-  `git log --oneline origin/main..<branch>`,
-  `git diff --stat origin/main...<branch>`, `git show <branch>:<path>`.
+  `{{REPOS_ROOT}}\<repo>`, comparing with the default branch:
+  `git log --oneline origin/HEAD..<branch>`,
+  `git diff --stat origin/HEAD...<branch>`, `git show <branch>:<path>`.
 - **Never** check out, commit, stash or edit in either location.
   {{USER_NAME}}'s working checkouts hold their in-progress branches.
 - Read the repo's own `AGENTS.md` / `CLAUDE.md` / `ARCHITECTURE.md` sections

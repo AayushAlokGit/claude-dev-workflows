@@ -1,14 +1,14 @@
 ---
-ticket: {{TICKET_PREFIX}}-0000
+ticket: <KEY>
 title: <tracker summary, verbatim>
 jira_status: <status>
 assignee: <display name>
 reporter: <display name>
 jira_updated: <exact ISO timestamp from the tracker's `updated` field>
 fetched: YYYY-MM-DD
-url: {{TRACKER_SITE_URL}}/browse/{{TICKET_PREFIX}}-0000
+url: {{TRACKER_SITE_URL}}/browse/<KEY>
 ---
-# {{TICKET_PREFIX}}-0000 — <tracker summary>
+# <KEY> — <tracker summary>
 
 ## Description
 <verbatim from the tracker, markdown. Do not paraphrase — this is the source

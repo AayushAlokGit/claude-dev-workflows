@@ -22,7 +22,7 @@ Read every file in `<root>\<YYYY-MM-DD>\`:
 
 ### 2. Merge by ticket
 
-Three sessions that touched `{{TICKET_PREFIX}}-1234` become **one** block. When
+Three sessions that touched `<KEY>` become **one** block. When
 they conflict, the later entry wins for **State**, but **Did** bullets
 accumulate. Use the mechanical facts (commits, branches) to fill gaps the
 narrative missed.
@@ -64,7 +64,7 @@ Write `<root>\daily\<YYYY-MM-DD>.md`:
 
 ## Tickets
 
-### PROJ-1234 — <title>
+### <KEY2> — <title>
 - **State:** In Progress
 - **Did:** ...
 - **Impact:** ...
@@ -88,7 +88,7 @@ Write `<root>\daily\<YYYY-MM-DD>.md`:
 - [ ] Still open
 
 ## Carried to tomorrow
-- PROJ-1240: remaining two import formats
+- <KEY3>: remaining two import formats
 ```
 
 Rewrite the file if it already exists — running `/work-eod` twice must not

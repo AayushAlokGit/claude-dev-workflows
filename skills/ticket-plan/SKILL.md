@@ -17,7 +17,7 @@ changing anything in this system.
 
 ## 1. Decide which tickets
 
-**Arguments given** (`{{TICKET_PREFIX}}-1234 {{TICKET_PREFIX}}-5678`, optional
+**Arguments given** (`<KEY> <KEY2>`, optional
 `--refresh`): use them. Go to step 2.
 
 **No arguments:** propose today's list from two sources, because neither is
@@ -62,12 +62,12 @@ on that repo will read a stale tree, so say so.
 ## 3. Run the workflow
 
 Say roughly what it will cost before starting: 5–11 agents per ticket
-(intake, 1–3 research, plan, verify, up to two revise+recheck pairs), about
+(intake, one research per repo, usually 1–3, plan, verify, up to two revise+recheck pairs), about
 0.5–0.9M tokens and 10–25 minutes.
 
 Call the Workflow tool:
 - `scriptPath`: `{{TICKETS_ROOT}}\_system\workflow\ticket-plans.js`
-- `args`: `{"tickets": ["{{TICKET_PREFIX}}-1234", ...], "date": "<today YYYY-MM-DD>", "refresh": <bool>, "repos": <the REPOS list from step 2>}`, passed as a real JSON object, not a string
+- `args`: `{"tickets": ["<KEY>", ...], "date": "<today YYYY-MM-DD>", "refresh": <bool>, "repos": <the REPOS list from step 2>}`, passed as a real JSON object, not a string
 
 It runs in the background. Wait for the completion notification. Do not poll,
 and do not start researching the tickets yourself in the meantime.

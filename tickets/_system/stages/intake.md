@@ -18,10 +18,20 @@ that tracker's MCP; everything else stays the same.
 
 ## 1. Fetch the ticket
 
-`getJiraIssue` with `fieldsByKeys: true` and fields `summary, description,
-status, assignee, reporter, updated, attachment, issuelinks`. Then, through
-`discover` → `executeRead`: `listJiraIssueComments` (all pages) and
+`getJiraIssue` with `view: "full"`, `fieldsByKeys: true` and fields `summary,
+description, status, assignee, reporter, updated, attachment, issuelinks,
+parent, subtasks`. Use the full view: the compact view drops `parent`,
+`subtasks` and `reporter`, and the evidence view drops `attachment`. Then,
+through `discover` → `executeRead`: `listJiraIssueComments` (all pages) and
 `listJiraIssueRemoteIssueLinks`.
+
+Read every ticket this one points to: formal issue links, and tickets named
+or linked in the description and comments.
+
+If the ticket has a parent or sub-tasks, read their tickets, and their
+`<vault>\<KEY>\plan.md` if one exists, and note how this ticket relates to
+them. A sub-task builds on its parent's plan instead of starting over; a
+parent's plan names its sub-tasks where the fix must also land.
 
 ## 2. Decide the mode
 
@@ -30,7 +40,8 @@ status, assignee, reporter, updated, attachment, issuelinks`. Then, through
 | No `<KEY>\` folder | `new` |
 | `plan.md` exists and `refresh` was requested | `refresh` |
 | `plan.md` exists, no refresh requested | `skip` — stop here and return |
-| Folder exists without `plan.md` (notes kept before this workflow) | `legacy` |
+| Folder exists without `plan.md`, holding only `inputs\` and/or `raw\` | `new` |
+| Folder exists without `plan.md`, with other files (notes kept before this workflow) | `legacy` |
 
 **A plan is never refreshed automatically.** In `skip` mode, still say whether
 the ticket changed since the plan: compare the tracker's `updated` with the
@@ -59,17 +70,35 @@ already there at the same size. Put nothing else in `raw\`: it holds sources
 exactly as received.
 
 - **Images:** open every one (Read tool) and describe what it shows.
-- **Videos** (`.mov .mp4 .webm .m4v`): extract frames, then look at them:
-  ```
-  powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\ticket-frames.ps1" -Video "<vault>\<KEY>\raw\<file>"
-  ```
-  Frames land in `raw\frames\<video>\f01-0m24s.jpg`. Open them in order and
-  write down what happens, with timestamps. The recording is often the only
-  place the bug is actually shown. **Skipping it is not allowed** — if frame
-  extraction fails, say so in the return value.
+- **Videos** (any length): capture **all the critical information** in the
+  recording. How you do it is up to you (ffmpeg is installed): what matters is
+  that nothing important on screen is missed, whatever the video's length. Use
+  a transcript, if there is one, to know what is happening when. Put any
+  frames under `research\frames\<video>\` and write down what happens, with
+  timestamps, so the plan can cite moments. The recording is often the only
+  place the bug is actually shown. **Skipping it is not allowed**: if you
+  cannot cover it, say what is missing in the return value.
 - **Loom links** in the description or comments: `getLoomVideo` with
   `expand: ["transcript"]`. Summarise the transcript.
 - **PDF / CSV / SQL / text:** read them.
+
+### {{USER_NAME}}'s own files → `inputs\`
+
+`<vault>\<KEY>\inputs\` holds files {{USER_NAME}} added by hand: transcripts of
+SharePoint videos, documents, screenshots, logs, anything. They are sources
+with the same weight as the ticket. **Never write, rename, move or delete
+anything in `inputs\`.**
+
+- Process **every** file in it, including subfolders. Work out how to read
+  each one from its extension: open images, cover videos as above, read text formats directly, and for
+  formats the Read tool cannot open (e.g. `.docx`, `.pptx`, `.xlsx`) extract
+  the text yourself, writing any helper script or output outside `inputs\`.
+- Read each file **in full**. There is no size cap: summarise for the digest,
+  but do not drop content to save effort.
+- If a file cannot be read at all, add it to `attachmentProblems` with the
+  reason. Never skip a file silently.
+- Count the files you processed in `attachmentsReviewed`, together with the
+  tracker attachments.
 
 ## 4. Write `ticket.md`
 
@@ -91,26 +120,33 @@ Record each real hit (ticket, file, why it is relevant). Drop coincidental
 matches. A past ticket that touched the same file or table is worth more than
 ten keyword matches.
 
-## 6. Ticket branches
+## 6. Existing work
 
-```
-powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\ticket-research-trees.ps1" -Ticket <KEY> -NoSync
-```
-
-This lists branches named after the ticket and how far each is ahead of main.
-If a branch exists, the ticket's real state is on it, not on main.
+Find any work already done on this ticket: branches, commits, merged PRs,
+in the repos under `{{REPOS_ROOT}}` (read-only git only). Names do not reliably
+follow the ticket key: it may appear with a space, in another case, without
+the prefix, or not at all. Search however makes sense: the key in its
+variants, the ticket's distinctive words, recent commits on the files it
+concerns. Report what you found and how you looked. If work exists, the
+ticket's real state is there, not on the default branch: set that repo's
+`branch` in the return value.
 
 ## 7. Write `research\context.md`
 
 Short. Sections: **Prior work in this folder** (legacy/refresh only: what was
-concluded and decided, what is still open, with file references), **Recall**
-(hits from step 5), **Branches** (from step 6), **Attachments digest**
-(what the images and video frames show, with timestamps).
+concluded and decided, what is still open, with file references), **Parent and
+sub-tasks** (from step 1, if any: each key, title, status, plan if any, and
+how it relates), **Recall**
+(hits from step 5), **Existing work** (from step 6, including how you searched), **Attachments digest**
+(what the images and video frames show, with timestamps), **Inputs digest**
+(per file in `inputs\`: what it is and everything in it that bears on the
+ticket, with `inputs/<file>` references so research can open the original).
 
 ## 8. Choose repos
 
-Read `<vault>\_wiki\repos.md` and match the ticket's signals. Choose at most
-three repos from the "Available repos" line of your prompt. For each one, write 2–5 **specific** focus
+Read `<vault>\_wiki\repos.md` and match the ticket's signals. Choose the repos
+the ticket needs from the "Available repos" line of your prompt: as few as
+cover it, each one costing a research agent. For each one, write 2–5 **specific** focus
 questions, such as "where does checkout create the idempotency key, and is it
 reused when the request is retried?" — not "investigate checkout". If a pick
 is a guess, say so.

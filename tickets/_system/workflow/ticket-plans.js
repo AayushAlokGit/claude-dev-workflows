@@ -20,7 +20,7 @@ const STAGE = name => `${VAULT}\\_system\\stages\\${name}.md`
 const { tickets, date, refresh = false, repos } = args || {}
 const REPOS = Array.isArray(repos) && repos.length ? repos : {{REPOS_JSON}}
 if (!Array.isArray(tickets) || !tickets.length || !date) {
-  throw new Error('args must be {tickets: ["PROJ-1234"], date: "YYYY-MM-DD", refresh?: boolean, repos?: string[]}')
+  throw new Error('args must be {tickets: ["<KEY>"], date: "YYYY-MM-DD", refresh?: boolean, repos?: string[]}')
 }
 
 const STR = { type: 'string' }
@@ -41,7 +41,6 @@ const INTAKE = {
     recall: STRS,
     repos: {
       type: 'array',
-      maxItems: 3,
       items: {
         type: 'object',
         properties: {

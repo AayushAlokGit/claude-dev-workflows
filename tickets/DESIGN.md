@@ -32,7 +32,6 @@ each ticket taught.
 | **Plan** agent | the **writer** | turning evidence into `plan.md`: recommendation, fix, tests |
 | **Verify** agent | the **skeptic** | checking every claim against the code; sending the plan back if it's wrong, then rechecking the fix |
 | `_system\stages\*.md` | the **rulebook** | the instructions each agent follows, in plain English you can edit |
-| `ticket-frames.ps1` | the **video helper** | turning recordings into pictures an agent can see |
 | `ticket-research-trees.ps1` | the **clean copy** | giving agents an up-to-date copy of each repo, without touching your branches |
 | `INDEX.md` + `_wiki\` | the **memory** | what past tickets were, and what we've learned about the code |
 | `/ticket-retro` | the **teacher** | after a ticket ships, comparing plan with reality and writing the lessons into memory |
@@ -156,9 +155,10 @@ script only decides what runs, in what order, and what runs in parallel.
 
 - **Recall:** searches `INDEX.md`, `_wiki\` and past tickets' notes for this
   ticket's distinctive terms.
-- **Branch check:** lists branches named after the ticket. A carried ticket's
-  real state lives on its branch.
-- **Chooses up to 3 repos** from `_wiki\repos.md`, each with specific focus
+- **Existing work:** looks for branches, commits and PRs on this ticket, by
+  whatever search fits (names don't reliably carry the ticket key). A carried
+  ticket's real state lives there.
+- **Chooses the repos the ticket needs** (as few as cover it) from `_wiki\repos.md`, each with specific focus
   questions and a depth:
 
   | Depth | For | Scope |
@@ -257,7 +257,7 @@ grow, and "size the fix to the ticket" holds it back. The balance:
     stages\            intake.md research.md plan-writer.md verify.md retro.md
     templates\         ticket.md plan.md
     workflow\ticket-plans.js
-    scripts\           ticket-frames.ps1 ticket-research-trees.ps1
+    scripts\           ticket-research-trees.ps1
                        ticket-selfcheck.ps1 ticket-config.ps1
   PROJ-1234\           one folder per ticket (see below)
 
@@ -273,14 +273,17 @@ they can be rebuilt:
 
 | File | Written by | Rebuildable? |
 | --- | --- | --- |
-| `raw\` (+ `raw\frames\<video>\`) | downloaded from the tracker | yes |
+| `inputs\` | you: any file you drop in (transcripts, docs, screenshots); intake reads all of it | **no** — never touched by the workflow |
+| `raw\` | downloaded from the tracker | yes |
+| `research\frames\<video>\` | intake, from any video: whatever it needs to capture the video's critical information (no fixed method) | yes |
 | `ticket.md` — ticket verbatim, acceptance criteria | intake | yes, overwritten on refresh |
 | `research\context.md` — prior work, recall, branches, attachment digest | intake | yes |
 | `research\<repo>.md` — evidence per repo | research | yes, but costly |
 | `plan.md` | plan writer + verifier, then you | **no** — once you edit it, it's yours |
 | `retro.md` | retro, with you | **no** — the lessons exist only here |
 
-Sources (`raw\`) are never edited, so notes can always be traced back to them.
+Sources (`raw\`, `inputs\`) are never edited, so notes can always be traced back to them.
+A folder holding only `inputs\` or `raw\` is still planned as a `new` ticket.
 
 **Legacy folders.** If you already keep a folder of notes per ticket, drop it
 in as `<KEY>\`. It is not migrated, because worklogs and PRs may cite its file
@@ -302,8 +305,7 @@ state: planned              # -> shipped | abandoned (set by the retro)
 
 | Script | Does |
 | --- | --- |
-| `ticket-frames.ps1` | Video → still frames Claude can see. Keeps a frame at each scene change and at least every 8 s, thins evenly to 40 at most, and names each by timestamp (`f03-0m24s.jpg`). A 48 s screen recording typically becomes ~17 frames in ~5 s |
-| `ticket-research-trees.ps1` | Keeps a **detached worktree** per repo at `origin/main` in `{{RESEARCH_ROOT}}`: a second checkout sharing the repo's history (no clone, little disk). Your working checkouts and branches are never touched. `-Ticket KEY` lists that ticket's branches and how far ahead of main each is. `-NoSync` skips fetching |
+| `ticket-research-trees.ps1` | Keeps a **detached worktree** per repo at `origin/main` in `{{RESEARCH_ROOT}}`: a second checkout sharing the repo's history (no clone, little disk). Your working checkouts and branches are never touched. A repo with submodules (`.gitmodules`) also gets every submodule filled in, each at its own default branch. `-NoSync` skips fetching |
 | `ticket-selfcheck.ps1` | Read-only: checks that every piece exists and is wired up |
 | `ticket-config.ps1` | Shared helper: finds the work root and reads the repo list from `workflows.config.json` |
 
@@ -327,7 +329,7 @@ uses no Claude-only tool.
 Copilot has no Workflow tool and no AskUserQuestion. The variant makes the
 skill itself the orchestrator. It runs each stage as a Copilot **subagent**,
 using the same prompts `ticket-plans.js` builds and the same stage files. The
-stages and limits are unchanged: intake, then 1–3 research agents, then the
+stages and limits are unchanged: intake, then one research agent per chosen repo, then the
 plan writer, then verify, then at most two revise ⇄ recheck rounds. The JS
 schemas (INTAKE, RESEARCH, PLAN, VERDICT) go to each subagent as a JSON block
 it must end with. The per-ticket result object has the same fields and
@@ -449,7 +451,7 @@ It covers stage files, templates, the workflow script, both skills, the
 config file, ffmpeg, git, gh, the research trees, the Atlassian MCP config,
 leftover placeholders, the optional worklog link, and INDEX coverage.
 
-**Cost:** 5–11 agents per ticket (intake, 1–3 research, plan, verify, plus up
+**Cost:** 5–11 agents per ticket (intake, one research per repo, usually 1–3, plan, verify, plus up
 to two revise+recheck pairs). In real use: about 0.5–0.9M tokens and 9–24 min
 per ticket. A ticket with a current plan stops after intake (about 100k
 tokens, under a minute). Correctness comes before cost.

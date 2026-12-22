@@ -45,6 +45,9 @@ Read:
   recommendation stands on observation or on reading code. Confidence
   follows from this: a recommendation resting on an [inferred] claim is not
   `high`.
+- **Team rules.** If `_wiki\repos.md` names team rules for a planned repo,
+  read them. The recommended option follows them; where it departs from one,
+  say which rule and why.
 - **Structural fix.** The plan changes what made the bug possible: a derived
   value instead of a constant, one rule instead of six inlined copies, a list
   instead of a branch. The **Siblings** line is mandatory.
@@ -56,7 +59,7 @@ Read:
   or the ticket is wrong about something, say so plainly.
 - **Tests:** the broken case and its nearest sibling, plus exact manual steps
   on staging.
-- `related:` holds `"[[{{TICKET_PREFIX}}-1234]]"` wikilinks for real recall
+- `related:` holds `"[[<KEY>]]"` wikilinks for real recall
   hits only.
 - `main_at:` holds the short SHA that each researched repo was read at (it
   appears at the top of each research file).

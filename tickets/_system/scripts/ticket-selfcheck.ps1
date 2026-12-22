@@ -48,7 +48,7 @@ foreach ($t in 'ticket', 'plan') {
   Check "template: $t" (Test-Path (Join-Path $System "templates\$t.md")) ''
 }
 Check "workflow script" (Test-Path (Join-Path $System 'workflow\ticket-plans.js')) 'workflow\ticket-plans.js'
-foreach ($s in 'ticket-frames.ps1', 'ticket-research-trees.ps1', 'ticket-config.ps1') {
+foreach ($s in 'ticket-research-trees.ps1', 'ticket-config.ps1') {
   Check "script: $s" (Test-Path (Join-Path $System "scripts\$s")) ''
 }
 
@@ -141,12 +141,15 @@ else { Info "worklog link" "not installed (optional) - plans are not copied into
 # --- state -------------------------------------------------------------------
 $tickets = @(Get-ChildItem $Vault -Directory | Where-Object { $_.Name -match '^[A-Z][A-Z0-9]*-\d+$' })
 $planned = @($tickets | Where-Object { Test-Path (Join-Path $_.FullName 'plan.md') })
-$legacy  = @($tickets | Where-Object { -not (Test-Path (Join-Path $_.FullName 'plan.md')) })
+# Legacy = no plan.md and something besides inputs\ / raw\ (same rule as intake step 2).
+$unplanned = @($tickets | Where-Object { -not (Test-Path (Join-Path $_.FullName 'plan.md')) })
+$legacy  = @($unplanned | Where-Object { @(Get-ChildItem $_.FullName -Force | Where-Object { $_.Name -notin 'inputs', 'raw' }).Count -gt 0 })
+$pending = $unplanned.Count - $legacy.Count
 $indexed = [string](Get-Content (Join-Path $Vault 'INDEX.md') -Raw -Encoding utf8)
 $unindexed = @($tickets | Where-Object { $indexed -notmatch [regex]::Escape("**$($_.Name)**") })
 Write-Output ("-" * 78)
-Write-Output ("Tickets: {0} folders | {1} with plan.md | {2} legacy | {3} missing from INDEX.md{4}" -f `
-  $tickets.Count, $planned.Count, $legacy.Count, $unindexed.Count,
+Write-Output ("Tickets: {0} folders | {1} with plan.md | {2} awaiting first plan | {3} legacy | {4} missing from INDEX.md{5}" -f `
+  $tickets.Count, $planned.Count, $pending, $legacy.Count, $unindexed.Count,
   $(if ($unindexed.Count) { ' (' + (($unindexed | ForEach-Object Name) -join ', ') + ')' } else { '' }))
 Write-Output ("-" * 78)
 Write-Output ("$pass passed, $fail failed")

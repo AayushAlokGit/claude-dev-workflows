@@ -81,7 +81,7 @@ See *Why files are split this way*.
 
 `/work-eod` is the only place the day's scattered writes become a record.
 It reads every `session-*.md` plus `inbox.md`, merges blocks by ticket so three
-sessions touching `{{TICKET_PREFIX}}-1234` become one entry, asks you what
+sessions touching `<KEY>` become one entry, asks you what
 happened outside Claude entirely, settles each open TODO as done / carried /
 dropped, and writes `daily\<date>.md`. It then appends a watermark to the inbox
 marking everything above it as folded in.
@@ -259,13 +259,13 @@ session an hour ago would otherwise be invisible.
 One block per ticket, updated in place, not a stream of events.
 
 ```markdown
-### PROJ-1234 — Save button on the profile page sometimes does nothing
+### <KEY2> — Save button on the profile page sometimes does nothing
 - **State:** In Progress
 - **Did:** Found why Save sometimes does nothing: after switching tabs, the
   form still points at the previous record. Added a test that catches it
 - **Impact:** Customers think their changes saved when they didn't — support
   tickets and repeat edits
-- **Next:** Ship the fix together with the form speed-up (PROJ-1201)
+- **Next:** Ship the fix together with the form speed-up (<KEY3>)
 - **Tech:** `useProfileForm` captures a stale record ID, so submit silently
   no-ops after a tab switch
 - **Evidence:** PR #123 · `useProfileForm.ts:88`

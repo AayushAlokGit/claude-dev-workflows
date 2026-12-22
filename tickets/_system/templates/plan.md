@@ -1,5 +1,5 @@
 ---
-ticket: {{TICKET_PREFIX}}-0000
+ticket: <KEY>
 title: <tracker summary, verbatim>
 jira_status: <status at planning time>
 type: bug | feature | chore | investigation
@@ -13,7 +13,7 @@ confidence: high | medium | low
 state: planned            # planned -> shipped | abandoned (set by /ticket-retro)
 verified:                 # set by the verify stage
 ---
-# {{TICKET_PREFIX}}-0000 — <short human title>
+# <KEY> — <short human title>
 
 **In one line:** <what is wrong or wanted, and the structural reason — the
 sentence a PM could repeat. e.g. "Checkout makes a new idempotency key on
@@ -91,4 +91,4 @@ this table **and** unique in the repo. Where it is not (a repo with two
 
 ## Sources
 - Research: `research/<repo>.md`
-- Evidence: `raw/<file>` (frame `0m24s`), past tickets [[{{TICKET_PREFIX}}-0000]]
+- Evidence: `raw/<file>` (frame `0m24s`), past tickets [[<KEY>]]

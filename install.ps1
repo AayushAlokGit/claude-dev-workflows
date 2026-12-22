@@ -41,7 +41,7 @@ $Repo = $PSScriptRoot
 
 # --- 1. config ---------------------------------------------------------------
 $cfg = Get-Content $Config -Raw -Encoding utf8 | ConvertFrom-Json
-foreach ($k in 'userName','workRoot','ticketPrefix') {
+foreach ($k in 'userName','workRoot') {
   if (-not $cfg.$k) { throw "config: '$k' is required (see config.example.json)" }
 }
 # repos is optional: without it, every git repo under reposRoot (or workRoot)
@@ -73,7 +73,6 @@ $vars = [ordered]@{
   'TICKETS_ROOT_JSON'     = (ConvertTo-Json -InputObject $TicketsRoot -Compress)
   'REPOS'                 = $(if ($repoNames.Count) { $repoNames -join ', ' } else { "every git repo under $ReposRoot" })
   'REPOS_JSON'            = $(if ($repoNames.Count) { ConvertTo-Json -InputObject $repoNames -Compress } else { '[]' })
-  'TICKET_PREFIX'         = $cfg.ticketPrefix
   'TRACKER_SITE_URL'      = (Get-Field $cfg.tracker 'siteUrl')
   'TRACKER_CLOUD_ID'      = (Get-Field $cfg.tracker 'cloudId')
   'GITHUB_ORG'            = (Get-Field $cfg.github 'org')
@@ -286,7 +285,7 @@ if ($targets -contains 'copilot') {
     $b += '- When the user says "record this session" (or similar), run the command below with the FULL session id from that note, and echo the line it prints. If no session id is in your context, say so and ask - never invent one:'
     $b += "  ``powershell -NoProfile -ExecutionPolicy Bypass -File ""$WorklogRoot\scripts\worklog-record.ps1"" -SessionId <session id>``"
     $b += '- When the user says "note that X" (also "TODO: X", "blocker: X"), append it to today''s inbox with the script below - never edit inbox.md directly. Re-read today''s inbox first to avoid duplicates, then echo the line the script prints:'
-    $b += "  ``powershell -NoProfile -ExecutionPolicy Bypass -File ""$WorklogRoot\scripts\worklog-append.ps1"" -Type NOTE|TODO|DISCOVERED|BLOCKER -Text ""X"" [-Ticket ""$($cfg.ticketPrefix)-1234""] [-Repo ""<repo>""] [-SessionId ""<first 8 chars of session id>""]``"
+    $b += "  ``powershell -NoProfile -ExecutionPolicy Bypass -File ""$WorklogRoot\scripts\worklog-append.ps1"" -Type NOTE|TODO|DISCOVERED|BLOCKER -Text ""X"" [-Ticket ""<KEY>""] [-Repo ""<repo>""] [-SessionId ""<first 8 chars of session id>""]``"
     $b += '- When a hook says it is time for a worklog checkpoint, use the work-checkpoint skill, then carry on.'
     $b += '- Skills: /work-checkpoint, /work-eod, /work-standup, /work-sync-notion.'
   }

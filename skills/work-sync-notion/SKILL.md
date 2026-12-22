@@ -43,7 +43,7 @@ The database must have these properties (create them once, by hand, in Notion):
 |---|---|---|
 | `Name` | title | `Daily Work Log — Thu 15 Jan 2026` |
 | `Date` | date | the ISO date |
-| `Tickets` | text | comma-separated ticket keys, e.g. `{{TICKET_PREFIX}}-1234, {{TICKET_PREFIX}}-1240` |
+| `Tickets` | text | comma-separated ticket keys, e.g. `<KEY>, <KEY2>` |
 | `Blockers` | text | one line, or empty if none |
 
 If a property is missing or has a different type, stop and name it rather than

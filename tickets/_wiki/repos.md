@@ -17,10 +17,11 @@ this to pick repos; research agents read their repo's section as a starting map.
 | **Signals** | words in a ticket that point here: screen names, features, vendors, platforms | intake, to pick repos and depth |
 | **Start here** | the folders and files where each common area lives, by full path | research, to skip the first 20 minutes |
 | **Gotchas** | test/lint commands, traps, rules that bite | research and plan, to avoid wrong claims |
+| **Team rules** | where the team's coding rules for this repo live, if anywhere (e.g. a shared standards repo) | research, plan and verify, to follow them |
 
 A quick way to draft it: ask Claude to sweep each repo (README, AGENTS.md /
 CLAUDE.md, top-level folders, routes) and propose a section in this shape.
-Then correct it by hand. Retros keep it current.
+Then correct it by hand, and again whenever a ticket shows it is wrong.
 
 ## Across repos
 

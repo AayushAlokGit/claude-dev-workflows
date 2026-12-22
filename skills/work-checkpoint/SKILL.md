@@ -43,16 +43,16 @@ One `###` block per ticket. **Update the existing block in place** if the ticket
 already appears — do not append a second block. Read the file first.
 
 ```markdown
-### PROJ-1234 — Save button on the profile page sometimes does nothing
+### <KEY> — Save button on the profile page sometimes does nothing
 - **State:** In Progress
 - **Did:** Found why Save sometimes does nothing: after switching tabs, the
   form still points at the previous record. Added a test that catches it
 - **Impact:** Customers think their changes saved when they didn't — support
   tickets and repeat edits
-- **Next:** Ship the fix together with the form speed-up (PROJ-1201)
+- **Next:** Ship the fix together with the form speed-up (<KEY2>)
 - **Tech:** `useProfileForm` captures a stale record ID, so submit silently
   no-ops after a tab switch
-- **Evidence:** PR #123 · `useProfileForm.ts:88` · plan: <ticket vault>\PROJ-1234\plan.md
+- **Evidence:** PR #123 · `useProfileForm.ts:88` · plan: <ticket vault>\<KEY>\plan.md
 - **Blocked by:** —
 ```
 
@@ -109,7 +109,7 @@ A quick "note that X" from the user is not a checkpoint — append it to the sha
 inbox instead:
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File "{{WORKLOG_ROOT}}\scripts\worklog-append.ps1" -Type TODO -Text "..." -Ticket "{{TICKET_PREFIX}}-1234" -Repo "<repo>" -SessionId "<id>"
+powershell -NoProfile -ExecutionPolicy Bypass -File "{{WORKLOG_ROOT}}\scripts\worklog-append.ps1" -Type TODO -Text "..." -Ticket "<KEY3>" -Repo "<repo>" -SessionId "<id>"
 ```
 
 Types: `TODO`, `NOTE`, `DISCOVERED`, `BLOCKER`. Re-read today's `inbox.md`

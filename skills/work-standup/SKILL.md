@@ -38,7 +38,7 @@ For each ticket ID in the worklog, call `getJiraIssue` and take:
   `In Progress`, `Code Review`, `Backlog`)
 
 Batch with `searchJiraIssuesUsingJql` when there are several:
-`key in ({{TICKET_PREFIX}}-1234, {{TICKET_PREFIX}}-1240, {{TICKET_PREFIX}}-1201)`
+`key in (<KEY>, <KEY2>, <KEY3>)`
 
 **Never invent or guess a title or status.** If the tracker is unreachable, emit
 the post with the ticket ID and a `[status?]` marker, and say the connection
@@ -59,22 +59,22 @@ Match this shape exactly:
 
 BEFORE STANDUP
 
-PROJ-1201: Speed up the profile form
+<KEY4>: Speed up the profile form
 Done
   <what was done>
 
 MUST DO
 
-PROJ-1234: <full ticket title>
+<KEY5>: <full ticket title>
 In Progress
   <what must happen today, from Next:>
 
-Push to prod if passes: PROJ-1234: <full ticket title>
+Push to prod if passes: <KEY5>: <full ticket title>
 Done
 
 If Time:
 
-PROJ-1240: <full ticket title>
+<KEY6>: <full ticket title>
 Code Review
   <what to attempt>
 ```
