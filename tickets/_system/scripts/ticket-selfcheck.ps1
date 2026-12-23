@@ -41,7 +41,7 @@ Write-Output ("-" * 78)
 foreach ($f in 'DESIGN.md', 'IMPROVEMENTS.md', 'INDEX.md', '_wiki\repos.md') {
   Check $f (Test-Path (Join-Path $Vault $f)) ''
 }
-foreach ($s in 'intake', 'research', 'plan-writer', 'verify', 'retro') {
+foreach ($s in 'gather', 'digest', 'analyse', 'research', 'plan-writer', 'verify', 'retro') {
   Check "stage: $s" (Test-Path (Join-Path $System "stages\$s.md")) ''
 }
 foreach ($t in 'ticket', 'plan') {
@@ -141,15 +141,12 @@ else { Info "worklog link" "not installed (optional) - plans are not copied into
 # --- state -------------------------------------------------------------------
 $tickets = @(Get-ChildItem $Vault -Directory | Where-Object { $_.Name -match '^[A-Z][A-Z0-9]*-\d+$' })
 $planned = @($tickets | Where-Object { Test-Path (Join-Path $_.FullName 'plan.md') })
-# Legacy = no plan.md and something besides inputs\ / jira-attachments\ (older: raw\) - same rule as intake step 2.
-$unplanned = @($tickets | Where-Object { -not (Test-Path (Join-Path $_.FullName 'plan.md')) })
-$legacy  = @($unplanned | Where-Object { @(Get-ChildItem $_.FullName -Force | Where-Object { $_.Name -notin 'inputs', 'jira-attachments', 'raw' }).Count -gt 0 })
-$pending = $unplanned.Count - $legacy.Count
+$pending = $tickets.Count - $planned.Count
 $indexed = [string](Get-Content (Join-Path $Vault 'INDEX.md') -Raw -Encoding utf8)
 $unindexed = @($tickets | Where-Object { $indexed -notmatch [regex]::Escape("**$($_.Name)**") })
 Write-Output ("-" * 78)
-Write-Output ("Tickets: {0} folders | {1} with plan.md | {2} awaiting first plan | {3} legacy | {4} missing from INDEX.md{5}" -f `
-  $tickets.Count, $planned.Count, $pending, $legacy.Count, $unindexed.Count,
+Write-Output ("Tickets: {0} folders | {1} with plan.md | {2} awaiting first plan | {3} missing from INDEX.md{4}" -f `
+  $tickets.Count, $planned.Count, $pending, $unindexed.Count,
   $(if ($unindexed.Count) { ' (' + (($unindexed | ForEach-Object Name) -join ', ') + ')' } else { '' }))
 Write-Output ("-" * 78)
 Write-Output ("$pass passed, $fail failed")

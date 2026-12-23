@@ -21,7 +21,7 @@ might use `engineer-hours or incident risk`.
 
 ## Another issue tracker
 
-Only three places talk to JIRA: `tickets/_system/stages/intake.md` (fetch the
+Only three places talk to JIRA: `tickets/_system/stages/gather.md` (fetch the
 ticket, comments and attachments), `skills/work-standup` (titles and statuses)
 and `skills/ticket-plan` (the "assigned to me" query). Swap the Atlassian MCP
 calls for your tracker's MCP (Linear, GitHub Issues…). Everything else works
@@ -29,7 +29,7 @@ on markdown files.
 
 ## Repos and research depth
 
-Intake picks repos from `tickets/_wiki/repos.md`: each repo's role, the
+The analyse step picks repos from `tickets/_wiki/repos.md`: each repo's role, the
 "signals" that point to it, where to start reading, and its gotchas. The
 better this page is, the better repo choice gets. Retros update it. Keep
 `light` depth for repos that only hold a *sibling* of the logic (web ↔ mobile

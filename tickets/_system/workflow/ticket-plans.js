@@ -1,9 +1,11 @@
 export const meta = {
   name: 'ticket-plans',
   description: 'Research tracker tickets in parallel and write a verified plan.md for each',
-  whenToUse: 'Run by the /ticket-plan skill with args {tickets, date, refresh}',
+  whenToUse: 'Run by the /ticket-plan skill with args {tickets, date, repos}',
   phases: [
-    { title: 'Intake', detail: 'ticket, attachments, video frames, recall, repo choice' },
+    { title: 'Gather', detail: 'ticket, list sources, decide which get their own agent' },
+    { title: 'Digest', detail: 'the digest agents gather decided on, in parallel' },
+    { title: 'Analyse', detail: 'recall, existing work, context.md, repo choice' },
     { title: 'Research', detail: 'one agent per relevant repo, in parallel' },
     { title: 'Plan', detail: 'write plan.md' },
     { title: 'Verify', detail: 'skeptical check of every claim; revise -> recheck, max 2 rounds' },
@@ -17,27 +19,69 @@ export const meta = {
 const VAULT = {{TICKETS_ROOT_JSON}}
 const STAGE = name => `${VAULT}\\_system\\stages\\${name}.md`
 
-const { tickets, date, refresh = false, repos } = args || {}
+const { tickets, date, repos } = args || {}
 const REPOS = Array.isArray(repos) && repos.length ? repos : {{REPOS_JSON}}
 if (!Array.isArray(tickets) || !tickets.length || !date) {
-  throw new Error('args must be {tickets: ["<KEY>"], date: "YYYY-MM-DD", refresh?: boolean, repos?: string[]}')
+  throw new Error('args must be {tickets: ["<KEY>"], date: "YYYY-MM-DD", repos?: string[]}')
 }
 
 const STR = { type: 'string' }
 const STRS = { type: 'array', items: STR }
 
-const INTAKE = {
+const GATHER = {
   type: 'object',
   properties: {
-    mode: { type: 'string', enum: ['new', 'refresh', 'legacy', 'skip'] },
-    skipReason: STR,
-    jiraChanged: { type: 'boolean', description: 'skip mode only: JIRA updated is later than ticket.md jira_updated' },
+    mode: { type: 'string', enum: ['new', 'refresh'], description: 'refresh = plan.md existed and was backed up to plan.prev.md' },
     title: STR,
     jiraStatus: STR,
+    related: { type: 'array', items: STR, description: 'parent, sub-tasks and linked tickets: "KEY - title - status - plan: yes/no - how it relates"' },
+    sources: {
+      type: 'array',
+      description: 'every source: jira-attachments, inputs (recursive), loom links',
+      items: {
+        type: 'object',
+        properties: {
+          path: { type: 'string', description: 'relative to the ticket folder, e.g. inputs/walkthrough.mp4, or loom:<url>' },
+          kind: { type: 'string', enum: ['image', 'video', 'audio', 'document', 'text', 'loom', 'other'] },
+          sizeBytes: { type: 'integer' },
+          pairedWith: { type: 'string', description: 'the transcript of this recording, or the recording of this transcript' },
+        },
+        required: ['path', 'kind'],
+      },
+    },
+    coveredByGather: { type: 'array', items: STR, description: 'tiny sources gather digested itself into research/digests/gather.md' },
+    digests: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          id: STR,
+          sources: STRS,
+          goal: STR,
+        },
+        required: ['id', 'sources', 'goal'],
+      },
+    },
+    problems: STRS,
+  },
+  required: ['mode', 'title', 'sources', 'coveredByGather', 'digests'],
+}
+
+const DIGEST = {
+  type: 'object',
+  properties: {
+    covered: STRS,
+    gaps: STRS,
+    report: { type: 'string', description: 'one short line for the context log: how the sources were analysed, and the result' },
+  },
+  required: ['covered', 'gaps', 'report'],
+}
+
+const ANALYSE = {
+  type: 'object',
+  properties: {
     kind: { type: 'string', enum: ['bug', 'feature', 'chore', 'investigation'] },
     summary: STR,
-    attachmentsReviewed: { type: 'integer' },
-    attachmentProblems: STRS,
     recall: STRS,
     repos: {
       type: 'array',
@@ -54,7 +98,7 @@ const INTAKE = {
       },
     },
   },
-  required: ['mode', 'title', 'summary', 'repos'],
+  required: ['kind', 'summary', 'repos'],
 }
 
 const RESEARCH = {
@@ -113,19 +157,84 @@ const VERDICT = {
 
 const head = key => `Ticket ${key}. Today is ${date}. Ticket folder: ${VAULT}\\${key}\\`
 
+// One very short line per ticket per phase: logged live and returned in `reports`.
+const report = (ctx, text) => { const line = `${ctx.key} ${text}`; ctx.reports.push(line); log(line) }
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+// Every source must reach gather or a digest agent. Plain code, so a gap can't be talked away.
+const unassigned = g => {
+  const assigned = new Set([...(g.coveredByGather || []), ...g.digests.flatMap(d => d.sources)])
+  return g.sources.filter(s => !assigned.has(s.path)).map(s => `${s.path}: not given to any digest`)
+}
+
+const digestPrompt = (key, g, d) => {
+  const pairs = g.sources.filter(s => d.sources.includes(s.path) && s.pairedWith).map(s => `${s.path} <-> ${s.pairedWith}`)
+  return `${head(key)}\nDigest id: ${d.id}\nSources:\n${d.sources.map(s => `- ${s}`).join('\n')}\n` +
+    (pairs.length ? `Recording/transcript pairs: ${pairs.join('; ')}\n` : '') +
+    `Goal: ${d.goal}\n\nRead and follow ${STAGE('digest')}.`
+}
+
 const results = await pipeline(
   tickets,
 
+  // Context gathering = Gather -> Digest -> Analyse. Its product is research\context.md,
+// which ends with a short log from each of the three steps.
+// Gather: fetch the ticket, list every source, decide which get their own agent.
   async key => {
-    const intake = await agent(
-      `${head(key)}\nRead and follow ${STAGE('intake')}.\nRefresh requested: ${refresh}.\nAvailable repos: ${REPOS.join(', ') || 'none'}.`,
-      { label: `intake:${key}`, phase: 'Intake', schema: INTAKE },
+    const ctx = { key, reports: [] }
+    const g = await agent(
+      `${head(key)}\nRead and follow ${STAGE('gather')}.`,
+      { label: `gather:${key}`, phase: 'Gather', schema: GATHER },
     )
-    if (!intake) return { key, status: 'failed', stage: 'intake' }
-    if (intake.mode === 'skip') {
-      return { key, status: 'skipped', title: intake.title, reason: intake.skipReason, jiraChanged: Boolean(intake.jiraChanged) }
+    if (!g) return { key, status: 'failed', stage: 'gather' }
+    const coverage = unassigned(g)
+    report(ctx, `gather: ${g.mode}, ${plural(g.sources.length, 'source')}, ${plural(g.digests.length, 'digest agent')}` +
+      (coverage.length ? `, ${coverage.length} not assigned` : ''))
+    return { ...ctx, status: 'running', gather: g, problems: [...(g.problems || []), ...coverage] }
+  },
+
+  // Digest: run exactly the agents gather planned. A failed agent is retried once.
+  async ctx => {
+    if (ctx.status !== 'running') return ctx
+    const { key, gather: g } = ctx
+    const run = (d, attempt) => agent(digestPrompt(key, g, d),
+      { label: `digest${attempt}:${key}:${d.id}`, phase: 'Digest', schema: DIGEST })
+    const digests = await parallel(g.digests.map(d => async () => {
+      const r = (await run(d, '')) || (await run(d, '-retry'))
+      return { id: d.id, sources: d.sources, result: r }
+    }))
+    const problems = [...ctx.problems]
+    for (const d of digests) {
+      if (!d.result) problems.push(`digest ${d.id} failed twice: ${d.sources.join(', ')} not analysed`)
+      else problems.push(...d.result.gaps.map(gap => `digest ${d.id}: ${gap}`))
     }
-    return { key, status: 'running', intake }
+    const done = digests.filter(d => d.result).length
+    report(ctx, `digest: ${done}/${digests.length} done, ` + (problems.length ? plural(problems.length, 'gap') : 'all sources covered'))
+    const files = digests.filter(d => d.result).map(d => `research\\digests\\${d.id}.md`)
+    if ((g.coveredByGather || []).length) files.unshift('research\\digests\\gather.md')
+    const logLines = digests.map(d => `\`${d.id}\`: ${d.result ? d.result.report : 'failed twice'}`)
+    return { ...ctx, digestFiles: files, logLines, problems }
+  },
+
+  // Analyse: recall, existing work, context.md, repo choice - from the digests.
+  async ctx => {
+    if (ctx.status !== 'running') return ctx
+    const { key, gather: g, digestFiles, logLines, problems } = ctx
+    const a = await agent(
+      `${head(key)}\nMode: ${g.mode}\n` +
+      `Related tickets:\n${(g.related || []).map(r => `- ${r}`).join('\n') || '- none'}\n` +
+      `Digest files:\n${digestFiles.map(f => `- ${f}`).join('\n') || '- none (no sources)'}\n` +
+      `Digest log lines:\n${logLines.map(l => `- ${l}`).join('\n') || '- none'}\n` +
+      `Coverage problems:\n${problems.map(p => `- ${p}`).join('\n') || '- none'}\n` +
+      `Available repos: ${REPOS.join(', ') || 'none'}.\n\nRead and follow ${STAGE('analyse')}.`,
+      { label: `analyse:${key}`, phase: 'Analyse', schema: ANALYSE },
+    )
+    if (!a) return { ...ctx, status: 'failed', stage: 'analyse' }
+    report(ctx, `analyse: ${a.kind}, ${plural(a.repos.length, 'repo')}` +
+      (a.repos.length ? ` (${a.repos.map(r => `${r.name} ${r.depth}`).join(', ')})` : '') +
+      `, ${plural((a.recall || []).length, 'recall hit')}`)
+    const intake = { mode: g.mode, title: g.title, jiraStatus: g.jiraStatus, sourcesReviewed: g.sources.length, ...a }
+    return { ...ctx, intake }
   },
 
   async ctx => {
@@ -140,7 +249,9 @@ const results = await pipeline(
       ).then(res => res && { repo: r.name, ...res })))
     const done = research.filter(Boolean)
     const missing = intake.repos.map(r => r.name).filter(n => !done.some(d => d.repo === n))
-    if (missing.length) log(`${key}: research failed for ${missing.join(', ')} - plan will say so`)
+    report(ctx, `research: ${done.length}/${intake.repos.length} done` +
+      (done.length ? ` (${done.map(d => `${d.repo} ${d.confidence}`).join(', ')})` : '') +
+      (missing.length ? `, failed: ${missing.join(', ')}` : ''))
     if (intake.repos.length && !done.length) return { ...ctx, status: 'failed', stage: 'research' }
     return { ...ctx, research: done, missing }
   },
@@ -152,10 +263,12 @@ const results = await pipeline(
       `${head(key)}\nMode: ${intake.mode}\n` +
       `Researched: ${research.map(r => `research\\${r.repo}.md`).join(', ') || 'no repos (investigation only)'}\n` +
       (missing.length ? `Research FAILED for: ${missing.join(', ')} - list this under Open questions.\n` : '') +
+      (ctx.problems.length ? `Sources NOT fully covered (see research\\context.md, Coverage) - list this under Open questions:\n${ctx.problems.map(p => `- ${p}`).join('\n')}\n` : '') +
       `\nRead and follow ${STAGE('plan-writer')}.`,
       { label: `plan:${key}`, phase: 'Plan', schema: PLAN },
     )
     if (!plan) return { ...ctx, status: 'failed', stage: 'plan' }
+    report(ctx, `plan: ${plan.lines} lines, ${plan.confidence} confidence, ${plural(plan.blockers.length, 'blocker')}`)
     return { ...ctx, plan }
   },
 
@@ -195,7 +308,10 @@ const results = await pipeline(
       )
     }
     const unresolved = latest ? latest.issues.filter(i => i.severity === 'major') : []
-    if (unresolved.length) log(`${key}: ${unresolved.length} major issue(s) still open after ${rounds} revision round(s) - see report`)
+    const majorFound = first ? first.issues.filter(i => i.severity === 'major').length : 0
+    const verdict = !first ? 'not run' : unresolved.length ? 'unresolved' : 'pass'
+    report(ctx, `verify: ${verdict}` + (first ? `, ${first.claimsChecked} claims, ${plural(majorFound, 'major')} found` : '') +
+      (rounds ? `, ${plural(rounds, 'revision round')}` : '') + (unresolved.length ? `, ${unresolved.length} still open` : ''))
 
     return {
       key,
@@ -212,13 +328,15 @@ const results = await pipeline(
       openQuestions: final.openQuestions || [],
       nextStep: final.nextStep,
       blockers: final.blockers || [],
-      verdict: !first ? 'not run' : unresolved.length ? 'unresolved' : 'pass',
+      verdict,
       claimsChecked: first ? first.claimsChecked : 0,
-      majorFound: first ? first.issues.filter(i => i.severity === 'major').length : 0,
+      majorFound,
       revisionRounds: rounds,
       unresolved: unresolved.map(i => `${i.claim} - ${i.finding}`),
       recall: intake.recall || [],
-      attachmentProblems: intake.attachmentProblems || [],
+      sourcesReviewed: intake.sourcesReviewed,
+      attachmentProblems: ctx.problems,
+      reports: ctx.reports,
     }
   },
 )

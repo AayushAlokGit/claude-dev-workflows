@@ -17,8 +17,7 @@ changing anything in this system.
 
 ## 1. Decide which tickets
 
-**Arguments given** (`<KEY> <KEY2>`, optional
-`--refresh`): use them. Go to step 2.
+**Arguments given** (`<KEY> <KEY2>`): use them. Go to step 2.
 
 **No arguments:** propose today's list from two sources, because neither is
 enough on its own. The sprint field may not be used (some teams keep the
@@ -35,17 +34,18 @@ sprint in the title), and you often work tickets assigned to someone else.
 
 Merge the two lists. For each ticket, check `<vault>\<KEY>\plan.md`: if it
 exists, read its `planned:` date. Show a short table:
-`KEY · title · status · source (worklog/tracker/both) · plan (none / planned <date> / legacy folder)`.
+`KEY · title · status · source (worklog/tracker/both) · plan (none / planned <date>)`.
 
 Then ask which to run. Use AskUserQuestion with multiSelect when there are 4 or
-fewer tickets; otherwise ask in plain text. Tickets whose plan is current are
-skipped by the workflow anyway, unless `--refresh` is given.
+fewer tickets; otherwise ask in plain text. A ticket that already has a plan
+is re-planned (`refresh`): its plan is backed up to `plan.prev.md` first, and
+the new plan keeps the user's hand edits. Say so for those tickets.
 
 ## 2. Check the tracker, then sync the research trees (once)
 
 First confirm the tracker MCP answers: one `getJiraIssue` on the first chosen
 key. If it fails or times out, stop and ask the user to run `/mcp` — otherwise
-every intake fails, and a failed fetch can look like a skip.
+every gather fails.
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\ticket-research-trees.ps1"
@@ -61,13 +61,15 @@ on that repo will read a stale tree, so say so.
 
 ## 3. Run the workflow
 
-Say roughly what it will cost before starting: 5–11 agents per ticket
-(intake, one research per repo, usually 1–3, plan, verify, up to two revise+recheck pairs), about
-0.5–0.9M tokens and 10–25 minutes.
+Say roughly what it will cost before starting: per ticket, gather, the digest
+agents it decides on (none to a few), analyse, one
+research per repo (usually 1–3), plan, verify, and up to two revise+recheck
+pairs. Before the digest phase existed that was about 0.5–0.9M tokens and
+10–25 minutes; digests add to it in proportion to the sources.
 
 Call the Workflow tool:
 - `scriptPath`: `{{TICKETS_ROOT}}\_system\workflow\ticket-plans.js`
-- `args`: `{"tickets": ["<KEY>", ...], "date": "<today YYYY-MM-DD>", "refresh": <bool>, "repos": <the REPOS list from step 2>}`, passed as a real JSON object, not a string
+- `args`: `{"tickets": ["<KEY>", ...], "date": "<today YYYY-MM-DD>", "repos": <the REPOS list from step 2>}`, passed as a real JSON object, not a string
 
 It runs in the background. Wait for the completion notification. Do not poll,
 and do not start researching the tickets yourself in the meantime.
@@ -108,24 +110,18 @@ For every ticket with `status: planned`:
    Re-planning a ticket must not stack up copies. Echo every line you wrote
    back to the user, so a silent failure is impossible.
 
-For every ticket with `status: skipped` and `jiraChanged: true`: write nothing.
-Report it in step 5.
-
 ## 5. Report
 
 A table: `KEY · mode · one line · confidence · verify (claims checked · majors found · revision rounds · pass/unresolved) · open questions`.
-Under it, one line per ticket linking its `plan.md`. Then, clearly separated,
+Under it, one line per ticket linking its `plan.md`, then that ticket's
+`reports` (one short line per phase) as they are. Then, clearly separated,
 in this order:
 - **unresolved** issues: majors that survived two revision rounds, listed in
   full. The plan is not trustworthy on those points until the user looks at
   them. Put this first.
 - tickets that **failed**, and at which stage
-- tickets **skipped with the tracker changed since the plan**: say what
-  changed (`reason`) and suggest `/ticket-plan <KEY> --refresh` only if it
-  sounds substantive (a new comment or decision, not a status move). A
-  refresh backs up the current plan to `plan.prev.md` first, and keeps the
-  user's hand edits
-- `attachmentProblems` (for example a video that could not be read)
+- `attachmentProblems`: sources not fully covered (for example a recording
+  a digest agent could not finish)
 - recall hits worth the user's attention (a past ticket in the same area)
 
 Finish with the reminder that the plans are for review. Implementation

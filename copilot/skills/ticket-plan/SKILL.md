@@ -24,8 +24,7 @@ changing anything in this system.
 
 ## 1. Decide which tickets
 
-**Arguments given** (`<KEY> <KEY2>`, optional
-`--refresh`): use them. Go to step 2.
+**Arguments given** (`<KEY> <KEY2>`): use them. Go to step 2.
 
 **No arguments:** propose today's list from two sources, because neither is
 enough on its own. The sprint field may not be used (some teams keep the
@@ -43,18 +42,18 @@ sprint in the title), and you often work tickets assigned to someone else.
 
 Merge the two lists. For each ticket, check `<vault>\<KEY>\plan.md`: if it
 exists, read its `planned:` date. Show a short table:
-`KEY · title · status · source (worklog/tracker/both) · plan (none / planned <date> / legacy folder)`.
+`KEY · title · status · source (worklog/tracker/both) · plan (none / planned <date>)`.
 
-Then ask in plain text which to run (numbers or keys, and whether to
-`--refresh`), and **wait for the answer** before going on. Tickets whose plan
-is current are skipped by the pipeline anyway, unless `--refresh` is given.
+Then ask in plain text which to run (numbers or keys), and **wait for the
+answer** before going on. A ticket that already has a plan is re-planned
+(`refresh`): its plan is backed up to `plan.prev.md` first, and the new plan
+keeps the user's hand edits. Say so for those tickets.
 
 ## 2. Check the tracker, then sync the research trees (once)
 
 First confirm the tracker MCP answers: one `getJiraIssue` on the first chosen
 key. If it fails or times out, stop and ask the user to check the `atlassian`
-server with `/mcp` — otherwise every intake fails, and a failed fetch can look
-like a skip.
+server with `/mcp` — otherwise every gather fails.
 
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\ticket-research-trees.ps1"
@@ -63,17 +62,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\tic
 This fetches every git repo under `{{REPOS_ROOT}}` (or only those in `repos`
 in `{{WORK_ROOT}}\workflows.config.json`, if that list is set) and points
 `{{RESEARCH_ROOT}}\<repo>` at `origin/main`. Its last line is `REPOS: [...]`,
-the repos research can use: put it in the intake prompt, and in place of
-`<REPOS>` in the INTAKE schema below. It runs once here, not per
+the repos research can use: put it in the analyse prompt, and in place of
+`<REPOS>` in the ANALYSE schema below. It runs once here, not per
 ticket, because parallel agents would otherwise fetch the same repo
 concurrently. If a repo prints `FAILED`, tell the user and continue. Research
 on that repo will read a stale tree, so say so.
 
 ## 3. Run the pipeline with subagents
 
-Say roughly what it will cost before starting: 5–11 subagents per ticket
-(intake, one research per repo, usually 1–3, plan, verify, up to two revise+recheck pairs), about
-0.5–0.9M tokens and 10–25 minutes.
+Say roughly what it will cost before starting: per ticket, gather, the digest
+subagents it decides on (none to a few), analyse, one
+research per repo (usually 1–3), plan, verify, and up to two revise+recheck
+pairs. Before the digest stage existed that was about 0.5–0.9M tokens and
+10–25 minutes; digests add to it in proportion to the sources.
 
 ### How to run a stage
 
@@ -95,7 +96,7 @@ Never fill a result in yourself.
 
 **Parallelism.** Run independent subagents at the same time — start them
 together (in one turn, or as background agents) rather than one after
-another: all tickets' intakes at once; then every research subagent of every
+another: all tickets' gathers at once; then each ticket's digests at once; then every research subagent of every
 ticket at once. Each ticket then moves through plan → verify → revise ⇄
 recheck on its own, without waiting for the other tickets. If your tools can
 only run one subagent at a time, run them in that order anyway; the results
@@ -109,20 +110,73 @@ Ticket <KEY>. Today is <date>. Ticket folder: {{TICKETS_ROOT}}\<KEY>\
 
 and `<stage X>` is `{{TICKETS_ROOT}}\_system\stages\X.md`.
 
-### Stage 1 — Intake (per ticket)
+**Phase reports.** At the end of each stage, tell the user one short line per
+ticket, and keep the lines for the ticket's `reports`:
+`<KEY> gather: <mode>, <n> sources, <n> digest agents`,
+`<KEY> digest: <done>/<n> done, <all sources covered | n gaps>`,
+`<KEY> analyse: <kind>, <n> repos (<name> <depth>, ...), <n> recall hits`,
+`<KEY> research: <done>/<n> done (<repo> <confidence>, ...)`,
+`<KEY> plan: <lines> lines, <confidence> confidence, <n> blockers`,
+`<KEY> verify: <verdict>, <claims> claims, <n> majors found, <n> revision rounds`.
+
+### Stage 1a — Gather (per ticket)
 
 Prompt:
 ```
 <head>
-Read and follow <stage intake>.
-Refresh requested: <true|false>.
-Available repos: <the REPOS list from step 2, comma-separated>.
+Read and follow <stage gather>.
 ```
-Schema: INTAKE.
+Schema: GATHER. `null` → result `{key, status: "failed", stage: "gather"}`.
+Stop this ticket.
 
-- `null` → result `{key, status: "failed", stage: "intake"}`. Stop this ticket.
-- `mode: "skip"` → result `{key, status: "skipped", title, reason: skipReason, jiraChanged: Boolean(jiraChanged)}`. Stop this ticket.
-- Otherwise go on with `intake`.
+**Check yourself, from the result,** that every path in `sources` is in
+`coveredByGather` or in some digest's `sources`. `problems` starts as its
+`problems`; add `<path>: not given to any digest` for each one that is not.
+
+### Stage 1b — Digest (per digest in `gather.digests`, all in parallel)
+
+Prompt for each digest `d`:
+```
+<head>
+Digest id: <d.id>
+Sources:
+- <source>
+Recording/transcript pairs: <source> <-> <pairedWith>; ...   (only for its sources that have pairedWith)
+Goal: <d.goal>
+
+Read and follow <stage digest>.
+```
+Schema: DIGEST. If it returns `null`, run it once more. Still `null` → add
+`digest <id> failed twice: <sources> not analysed` to `problems`. Otherwise
+add each of its `gaps` as `digest <id>: <gap>`.
+
+`<digest files>` = `research\digests\gather.md` if `coveredByGather` is not
+empty, plus `research\digests\<id>.md` for each digest that returned.
+`<log lines>` = `` `<id>`: <its report> `` per digest (`failed twice` if it never returned).
+
+### Stage 1c — Analyse (per ticket)
+
+Prompt:
+```
+<head>
+Mode: <gather.mode>
+Related tickets:
+- <each of gather.related, or "none">
+Digest files:
+- <each digest file, or "none (no sources)">
+Digest log lines:
+- <each of log lines, or "none">
+Coverage problems:
+- <each of problems, or "none">
+Available repos: <the REPOS list from step 2, comma-separated>.
+
+Read and follow <stage analyse>.
+```
+Schema: ANALYSE. `null` → result `{key, status: "failed", stage: "analyse"}`.
+Stop this ticket.
+
+Below, `intake` = `{mode, title, jiraStatus}` from gather plus the analyse
+result, and `sourcesReviewed` = the number of `gather.sources`.
 
 ### Stage 2 — Research (per repo in `intake.repos`, all in parallel)
 
@@ -153,6 +207,8 @@ Prompt:
 Mode: <intake.mode>
 Researched: research\<repo>.md, research\<repo>.md   (or: no repos (investigation only))
 Research FAILED for: <missing> - list this under Open questions.   (only this line if missing is not empty)
+Sources NOT fully covered (see research\context.md, Coverage) - list this under Open questions:   (only if problems is not empty)
+- <each of problems>
 
 Read and follow <stage plan-writer>.
 ```
@@ -220,7 +276,8 @@ Result for the ticket:
   majorFound: number of major issues in first (0 if null),
   revisionRounds: rounds,
   unresolved: ["<claim> - <finding>", ...],
-  recall: intake.recall or [], attachmentProblems: intake.attachmentProblems or [] }
+  recall: intake.recall or [], sourcesReviewed, attachmentProblems: problems,
+  reports: the ticket's phase-report lines }
 ```
 
 A ticket with no result at all is `{key, status: "failed", stage: "unknown"}`.
@@ -229,17 +286,37 @@ A ticket with no result at all is `{key, status: "failed", stage: "unknown"}`.
 
 Pass these to the subagents verbatim (as JSON Schema).
 
-INTAKE:
+GATHER:
 ```json
-{"type":"object","required":["mode","title","summary","repos"],"properties":{
- "mode":{"type":"string","enum":["new","refresh","legacy","skip"]},
- "skipReason":{"type":"string"},
- "jiraChanged":{"type":"boolean","description":"skip mode only: JIRA updated is later than ticket.md jira_updated"},
+{"type":"object","required":["mode","title","sources","coveredByGather","digests"],"properties":{
+ "mode":{"type":"string","enum":["new","refresh"],"description":"refresh = plan.md existed and was backed up to plan.prev.md"},
  "title":{"type":"string"},"jiraStatus":{"type":"string"},
+ "related":{"type":"array","items":{"type":"string"},"description":"parent, sub-tasks and linked tickets: KEY - title - status - plan: yes/no - how it relates"},
+ "sources":{"type":"array","description":"every source: jira-attachments, inputs (recursive), loom links","items":{"type":"object","required":["path","kind"],"properties":{
+   "path":{"type":"string","description":"relative to the ticket folder, e.g. inputs/walkthrough.mp4, or loom:<url>"},
+   "kind":{"type":"string","enum":["image","video","audio","document","text","loom","other"]},
+   "sizeBytes":{"type":"integer"},
+   "pairedWith":{"type":"string","description":"the transcript of this recording, or the recording of this transcript"}}}},
+ "coveredByGather":{"type":"array","items":{"type":"string"},"description":"tiny sources gather digested itself into research/digests/gather.md"},
+ "digests":{"type":"array","items":{"type":"object","required":["id","sources","goal"],"properties":{
+   "id":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}},
+   "goal":{"type":"string"}}}},
+ "problems":{"type":"array","items":{"type":"string"}}}}
+```
+
+DIGEST:
+```json
+{"type":"object","required":["covered","gaps","report"],"properties":{
+ "covered":{"type":"array","items":{"type":"string"}},
+ "gaps":{"type":"array","items":{"type":"string"}},
+ "report":{"type":"string","description":"one short line for the context log: how the sources were analysed, and the result"}}}
+```
+
+ANALYSE:
+```json
+{"type":"object","required":["kind","summary","repos"],"properties":{
  "kind":{"type":"string","enum":["bug","feature","chore","investigation"]},
  "summary":{"type":"string"},
- "attachmentsReviewed":{"type":"integer"},
- "attachmentProblems":{"type":"array","items":{"type":"string"}},
  "recall":{"type":"array","items":{"type":"string"}},
  "repos":{"type":"array","items":{"type":"object","required":["name","depth","why","questions"],"properties":{
    "name":{"type":"string","enum":<REPOS>},
@@ -318,24 +395,18 @@ For every ticket with `status: planned`:
    Re-planning a ticket must not stack up copies. Echo every line you wrote
    back to the user, so a silent failure is impossible.
 
-For every ticket with `status: skipped` and `jiraChanged: true`: write nothing.
-Report it in step 5.
-
 ## 5. Report
 
 A table: `KEY · mode · one line · confidence · verify (claims checked · majors found · revision rounds · pass/unresolved) · open questions`.
-Under it, one line per ticket linking its `plan.md`. Then, clearly separated,
+Under it, one line per ticket linking its `plan.md`, then that ticket's
+`reports` (one short line per phase) as they are. Then, clearly separated,
 in this order:
 - **unresolved** issues: majors that survived two revision rounds, listed in
   full. The plan is not trustworthy on those points until the user looks at
   them. Put this first.
 - tickets that **failed**, and at which stage
-- tickets **skipped with the tracker changed since the plan**: say what
-  changed (`reason`) and suggest `/ticket-plan <KEY> --refresh` only if it
-  sounds substantive (a new comment or decision, not a status move). A
-  refresh backs up the current plan to `plan.prev.md` first, and keeps the
-  user's hand edits
-- `attachmentProblems` (for example a video that could not be read)
+- `attachmentProblems`: sources not fully covered (for example a recording
+  a digest agent could not finish)
 - recall hits worth the user's attention (a past ticket in the same area)
 
 Finish with the reminder that the plans are for review. Implementation

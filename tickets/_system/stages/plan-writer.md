@@ -67,17 +67,13 @@ Read:
 ## Modes
 
 - **new** — write `plan.md` from the template.
-- **refresh** — `plan.md` exists, and intake saved the previous version as
+- **refresh** — `plan.md` exists, and gather saved the previous version as
   `plan.prev.md`. Keep what is still true, correct what changed, and add a
   short `## Changes since <previous planned date>` section at the end.
   **{{USER_NAME}} may have edited the plan by hand** (a PM answer, a decision,
   a note). Anything in the previous plan that research did not produce is
   theirs: keep it word for word, and list it under `## Changes since` as
   "kept your edits: ...".
-- **legacy** — the folder holds earlier, pre-workflow documents. The plan
-  describes the current state: what is already done (on the branch), what
-  remains, and what is decided versus open. Link to the old documents instead of
-  restating them. Never edit or delete them.
 - **revise** — a verifier found problems (they are listed in your prompt).
   Fix each one in `plan.md`, re-checking the code where needed. Do not argue
   with a correct finding. Where a finding is wrong, keep the text and add a

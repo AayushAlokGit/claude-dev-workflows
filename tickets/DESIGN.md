@@ -27,7 +27,9 @@ each ticket taught.
 | --- | --- | --- |
 | `/ticket-plan` | the **front desk** (the command you type) | picking tickets, starting the work, filing the results |
 | `ticket-plans.js` | the **conductor** | making each step happen in the right order, and running tickets and repos in parallel |
-| **Intake** agent | the **collector** | reading the ticket and every attachment (including video), recalling past tickets, choosing which repos to research |
+| **Gather** agent | the **collector** | fetching the ticket, listing every source file, deciding from type and size which ones get an agent of their own |
+| **Digest** agents | the **readers**, as many as gather decides | covering their sources completely, by whatever method they choose |
+| **Analyse** agent | the **briefer** | recalling past tickets, finding existing work, choosing which repos to research |
 | **Research** agents | the **investigators**, one per repo | finding the real cause in the code, with evidence |
 | **Plan** agent | the **writer** | turning evidence into `plan.md`: recommendation, fix, tests |
 | **Verify** agent | the **skeptic** | checking every claim against the code; sending the plan back if it's wrong, then rechecking the fix |
@@ -77,8 +79,9 @@ The rest of this document is the technical detail behind each part.
   1. pick tickets        worklog + tracker, you confirm
   2. sync repo copies    once, before any agent starts
   3. run the workflow ─────────► for EACH ticket, all at the same time:
-                                   Intake    ticket, attachments, video frames,
-                                             past tickets, choose repos
+                                   Gather    ticket, list sources, plan digests
+                                   Digest    the planned agents, in parallel
+                                   Analyse   past tickets, existing work, repos
                                    Research  one agent per repo, in parallel
                                    Plan      write plan.md
                                    Verify    check every claim
@@ -87,7 +90,7 @@ The rest of this document is the technical detail behind each part.
   5. report to you       table, plus anything still unresolved
 
 later, when the ticket ships:
-/ticket-retro KEY → retro.md + wiki updates → read by the next Intake
+/ticket-retro KEY → retro.md + wiki updates → read by the next Analyse
 ```
 
 Three feedback loops:
@@ -126,7 +129,7 @@ they only exchange notes through the worklog inbox, via `worklog-append.ps1`.
 **Growth over time.** The worklog grows by *adding*: one file per day, never
 rewritten, a diary. The vault grows by *rewriting*: wiki pages hold the
 current best understanding, a reference. Month 1 brings the first recall hits
-and carried tickets skipped instead of re-researched. Month 3 brings reliable
+and re-plans that build on the previous plan. Month 3 brings reliable
 repo choice and shorter plans that link to wiki pages. Month 6+ is the
 "second brain". None of this happens unless retros are run.
 
@@ -135,23 +138,34 @@ repo choice and shorter plans that link to wiki pages. Month 6+ is the
 The procedure for each stage is plain markdown in `_system\stages\`. The
 script only decides what runs, in what order, and what runs in parallel.
 
-### 1. Intake — `stages\intake.md`
+### 1. Context gathering — three steps
 
+Context gathering is split so that no single agent has to hold every source.
+Its product is `research\context.md`, which ends with a **context gathering
+log**: a few short lines from each step (which sources, who analysed each and
+how, what analyse chose), so a weak plan can be traced to the step that
+slipped. Each step also prints a one-line report per ticket during the run.
+
+**1a. Gather — `stages\gather.md`**
 - **Fetches** the ticket, all comments and links (Atlassian MCP, read-only).
+- **Picks a mode:** `new` (no `plan.md` yet) or `refresh` (a plan exists: it
+  is backed up to `plan.prev.md`, and the new plan keeps what is still true,
+  keeps your hand edits word for word, and adds a "Changes since" section).
 - **Downloads attachments** into `jira-attachments\`. The MCP returns a short-lived signed
   URL plus a `curl` command, which is run immediately.
-- **Looks at every attachment:** images are opened, videos are turned into
-  frames and viewed, and Loom links are read through their transcripts. This
-  step can't be skipped, because a recording is often the only place the bug
-  is shown.
-- **Picks a mode:**
+- **Lists every source** (attachments, `inputs\`, Loom links) with its basic
+  details (type, size) and **decides which sources get a digest agent of
+  their own**; tiny ones it covers itself, small related ones share an agent.
+  It does not say how a source is analysed: that is the digest agent's call.
+  The workflow checks in code that every source is assigned, and reports any
+  that is not.
 
-  | Mode | When | Result |
-  | --- | --- | --- |
-  | `new` | no ticket folder | full run |
-  | `refresh` | a plan exists and you passed `--refresh` | backs up `plan.md` to `plan.prev.md`, then a full run; the plan keeps what is still true, keeps your hand edits word for word, and adds a "Changes since" section |
-  | `skip` | a plan exists, no `--refresh` | stops and changes nothing. If the tracker changed since the plan (its `updated` later than `ticket.md`'s exact `jira_updated`), the report says what changed and you decide whether to refresh |
-  | `legacy` | folder exists without `plan.md` (notes you kept before installing this) | reads your earlier documents first; writes `plan.md` beside them |
+**1b. Digest — `stages\digest.md`**: the agents gather decided on run in
+parallel. Each chooses how to analyse its sources, covers them completely (no sampling) and writes
+`research\digests\<id>.md`. A failed agent is retried once; anything still
+not covered is reported, and the plan lists it under Open questions.
+
+**1c. Analyse — `stages\analyse.md`**: reads `ticket.md` and every digest, then:
 
 - **Recall:** searches `INDEX.md`, `_wiki\` and past tickets' notes for this
   ticket's distinctive terms.
@@ -254,7 +268,8 @@ grow, and "size the fix to the ticket" holds it back. The balance:
     repos.md           what each repo owns, where to start, gotchas
     <concept>.md       cross-ticket knowledge, created by retros
   _system\
-    stages\            intake.md research.md plan-writer.md verify.md retro.md
+    stages\            gather.md digest.md analyse.md research.md
+                       plan-writer.md verify.md retro.md
     templates\         ticket.md plan.md
     workflow\ticket-plans.js
     scripts\           ticket-research-trees.ps1
@@ -273,22 +288,19 @@ they can be rebuilt:
 
 | File | Written by | Rebuildable? |
 | --- | --- | --- |
-| `inputs\` | you: any file you drop in (transcripts, docs, screenshots); intake reads all of it | **no** — never touched by the workflow |
+| `inputs\` | you: any file you drop in (transcripts, docs, screenshots); every file is digested | **no** — never touched by the workflow |
 | `jira-attachments\` | downloaded from the tracker (`raw\` in tickets planned before 2026-12-22) | yes |
-| `research\frames\<video>\` | intake, from any video: whatever it needs to capture the video's critical information (no fixed method) | yes |
-| `ticket.md` — ticket verbatim, acceptance criteria | intake | yes, overwritten on refresh |
-| `research\context.md` — prior work, recall, branches, attachment digest | intake | yes |
+| `research\digests\<id>.md` — everything in the sources that bears on the ticket | gather (tiny sources), digest agents | yes |
+| `research\frames\<video>\` | digest agents, from any video: whatever it needs to capture the video's critical information (no fixed method) | yes |
+| `ticket.md` — ticket verbatim, acceptance criteria | gather | yes, overwritten on refresh |
+| `research\context.md` — previous plan, recall, branches, sources digest, coverage, context gathering log | gather starts the log; analyse writes the rest | yes |
 | `research\<repo>.md` — evidence per repo | research | yes, but costly |
 | `plan.md` | plan writer + verifier, then you | **no** — once you edit it, it's yours |
 | `retro.md` | retro, with you | **no** — the lessons exist only here |
 
 Sources (`jira-attachments\`, `inputs\`) are never edited, so notes can always be traced back to them.
-A folder holding only `inputs\` or `jira-attachments\` is still planned as a `new` ticket.
-
-**Legacy folders.** If you already keep a folder of notes per ticket, drop it
-in as `<KEY>\`. It is not migrated, because worklogs and PRs may cite its file
-names. Intake reads it (`legacy` mode) and adds `plan.md` beside it. Existing
-files are never renamed or deleted.
+A folder without `plan.md` is planned as a `new` ticket. Existing files are
+never renamed or deleted.
 
 **Frontmatter** on every plan makes the folder searchable by field:
 
@@ -316,7 +328,7 @@ main. The skill syncs **once**. The agents use `-NoSync`, because concurrent
 
 | Skill | Reads from | Does |
 | --- | --- | --- |
-| `/ticket-plan [KEY...] [--refresh]` | tracker, git | pick tickets → sync trees → run workflow → INDEX + worklog → report |
+| `/ticket-plan [KEY...]` | tracker, git | pick tickets → sync trees → run workflow → INDEX + worklog → report |
 | `/ticket-retro KEY` | tracker, GitHub | compare plan with merged PR → `retro.md` → wiki updates → INDEX |
 
 ### GitHub Copilot CLI
@@ -329,11 +341,11 @@ uses no Claude-only tool.
 Copilot has no Workflow tool and no AskUserQuestion. The variant makes the
 skill itself the orchestrator. It runs each stage as a Copilot **subagent**,
 using the same prompts `ticket-plans.js` builds and the same stage files. The
-stages and limits are unchanged: intake, then one research agent per chosen repo, then the
+stages and limits are unchanged: gather, the digest agents it plans, analyse, then one research agent per chosen repo, then the
 plan writer, then verify, then at most two revise ⇄ recheck rounds. The JS
-schemas (INTAKE, RESEARCH, PLAN, VERDICT) go to each subagent as a JSON block
+schemas (GATHER, DIGEST, ANALYSE, RESEARCH, PLAN, VERDICT) go to each subagent as a JSON block
 it must end with. The per-ticket result object has the same fields and
-statuses (`planned` / `skipped` / `failed` with `stage`), so steps 4–5
+statuses (`planned` / `failed` with `stage`), so steps 4–5
 (INDEX, worklog, report) are identical. Ticket choice is asked in plain text.
 `ticket-plans.js` stays the reference: when it changes, update the variant to
 match.
@@ -354,8 +366,8 @@ start of each run and written at the end of each ticket:
 
 | File | Read by | Written by | Holds |
 | --- | --- | --- | --- |
-| `INDEX.md` | intake (recall) | plan skill, retro | one line per past ticket |
-| `_wiki\*.md` | intake, research | retro | current understanding of repos and domains |
+| `INDEX.md` | analyse (recall) | plan skill, retro | one line per past ticket |
+| `_wiki\*.md` | analyse, research | retro | current understanding of repos and domains |
 | `IMPROVEMENTS.md` | you, before changing the system | both skills | where the *workflow* went wrong |
 
 The retro is where knowledge compounds. It compares the plan with what really
@@ -387,8 +399,7 @@ Plus the plain **NOTE** "plan written (confidence, verify result)" from step 4.
 
 **No duplicates:** before adding a TODO or BLOCKER, the skill reads today's
 inbox and the newest daily log, and skips a line that already says the same
-thing for that ticket. So re-planning never stacks up copies. Skipped tickets
-write nothing.
+thing for that ticket. So re-planning never stacks up copies.
 
 **Direction:** the worklog feeds the workflow (the `Next:` items pick today's
 tickets), and the workflow feeds the worklog (these notes). Neither ever edits
@@ -408,7 +419,7 @@ the foundation, and a basic version of the learning loop:
   `INDEX.md` catalogue, the `_wiki\` folder (starts with `repos.md`), and a
   retro that writes lessons into it
 - **Loop:** the retro writes to INDEX and the wiki, and the next ticket's
-  intake and research read them back. So a lesson from one ticket does reach
+  analyse and research read them back. So a lesson from one ticket does reach
   the next
 - **Limit:** recall is keyword search (grep over markdown), not understanding
 
@@ -451,10 +462,10 @@ It covers stage files, templates, the workflow script, both skills, the
 config file, ffmpeg, git, gh, the research trees, the Atlassian MCP config,
 leftover placeholders, the optional worklog link, and INDEX coverage.
 
-**Cost:** 5–11 agents per ticket (intake, one research per repo, usually 1–3, plan, verify, plus up
-to two revise+recheck pairs). In real use: about 0.5–0.9M tokens and 9–24 min
-per ticket. A ticket with a current plan stops after intake (about 100k
-tokens, under a minute). Correctness comes before cost.
+**Cost:** per ticket, gather, the digest agents it plans, analyse, one research
+per repo (usually 1–3), plan, verify, plus up to two revise+recheck pairs.
+Before the digest step: about 0.5–0.9M tokens and 9–24 min per ticket;
+digests add to that in proportion to the sources. Correctness comes before cost.
 
 **Known limitations**
 - If your tracker's sprint field isn't used (some teams put the sprint in the
@@ -466,12 +477,12 @@ tokens, under a minute). Correctness comes before cost.
   *design choice* can still pass, and so can a wrong *absence* claim ("repo Y
   has no X"). That is what your review is for.
 - Agents need the MCP servers logged in; if the tracker MCP is logged out or
-  times out, every intake fails. Run `/mcp` first.
+  times out, every gather fails. Run `/mcp` first.
 - Research trees have no `node_modules`, so lookups into dependencies use the
   working checkout or the web.
 - The scripts assume each repo's default branch is `origin/main`.
-- Intake uses Atlassian MCP operations. Another tracker (Linear, GitHub
-  Issues) needs `stages\intake.md` step 1 and 3 swapped for that tracker's MCP.
+- Gather uses Atlassian MCP operations. Another tracker (Linear, GitHub
+  Issues) needs `stages\gather.md` step 1 and 3 swapped for that tracker's MCP.
 
 ## Decision log
 
@@ -501,14 +512,14 @@ Each line: what was chosen — why.
   file.
 - **No length limit on plans** — a 120-line cap was tried and dropped; some
   tickets need long plans. "Every line earns its place" does the job instead.
-- **Legacy folders read, not migrated** — their paths are cited elsewhere.
-- **`skip` mode** — carried tickets reappear daily.
-- **Never refresh automatically; back up before a refresh; compare exact
-  timestamps** — an automatic refresh could overwrite your hand edits, and
-  fired on irrelevant changes like a status move. Comparing the plan's *date*
-  missed same-day changes. Reading the tracker's change history to judge
-  relevance was considered and dropped as more machinery than needed: the
-  report says what changed, and you decide.
+- **Two modes only, `new` and `refresh`; back up before a refresh** — the
+  earlier `skip` and `legacy` modes were dropped on 2026-12-23 as needless
+  complexity for now. Choosing a ticket that already has a plan re-plans it;
+  the backup and the kept hand edits protect your work.
+- **Intake split into gather → digest → analyse** — adopted 2026-12-23 after
+  one intake agent holding a 28-min recording, its transcript and screenshots
+  sampled the video (ISOFST2-14219, run 1). Gather decides from type and size
+  which sources get their own reader; each reader chooses its own method.
 - **Worklog connections append only, through `worklog-append.ps1`** — the
   worklog's format feeds standup and must not change; appending with its
   locked script is the one safe way in. Duplicates are checked, because

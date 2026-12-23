@@ -19,9 +19,9 @@ found and what is blocking*.
             └────────────▲──────────────────────────────┬─────────────┘
                          │ NOTE / TODO / BLOCKER         │ "Next:" items pick today's tickets
             ┌────────────┴──────────── TICKETS ──────────▼─────────────┐
-            │ /ticket-plan ─► Intake ─► Research (1 agent per repo) ─► │
+            │ /ticket-plan ─► Gather ─► Digest ─► Analyse ─► Research  │
             │   Plan ─► Verify (skeptic) ─► revise ⇄ recheck (max 2)   │─► plan.md
-            │ /ticket-retro ─► plan vs merged PR ─► lessons into _wiki ─► read by the next Intake
+            │ /ticket-retro ─► plan vs merged PR ─► lessons into _wiki ─► read by the next Analyse
             └──────────────────────────────────────────────────────────┘
 ```
 
@@ -56,7 +56,7 @@ found and what is blocking*.
 - **Proportionate.** The fix removes what made *this* bug possible. Bigger
   ideas become a sized "option B", never plan steps.
 - **It learns.** `/ticket-retro` compares the plan with the merged PR and folds
-  each lesson into `_wiki/`. The next ticket's intake reads it.
+  each lesson into `_wiki/`. The next ticket's analyse step reads it.
 - **Safe by default.** Read-only toward JIRA and the database (`SELECT` only).
   It never posts under your name, never implements, and never deletes
   existing files.
@@ -90,7 +90,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1 -Config my-confi
 | `knowledgeBase` | Optional. A knowledge base of your own that `/ticket-retro` feeds: platform lessons are proposed as items to add to it instead of `_wiki\<concept>.md`. `addItemScript` = script that queues an item (`-Text -Evidence -Ticket -From retro [-Affects]`); `addItemInstructions` = optional text to follow instead of calling the script directly; `name` = how to refer to it |
 
 Then restart Claude Code, run `/mcp` to log in, and run both self-checks. The
-installer prints their commands. Fill in `tickets\_wiki\repos.md` so intake
+installer prints their commands. Fill in `tickets\_wiki\repos.md` so the analyse step
 knows which repo owns what.
 
 Re-running `install.ps1` upgrades the system files. Your `INDEX.md`,
@@ -118,7 +118,7 @@ both tools, so a day can mix Claude and Copilot sessions.
   marked block in `~\.copilot\copilot-instructions.md` explains "record this
   session", "note that X" and read-only Atlassian use.
 - `copilot\skills\` holds Copilot variants. `ticket-plan` runs the same
-  pipeline as `ticket-plans.js` (intake → research → plan → verify → revise ⇄
+  pipeline as `ticket-plans.js` (gather → digest → analyse → research → plan → verify → revise ⇄
   recheck) with Copilot subagents instead of the Workflow tool, and asks in
   plain text instead of AskUserQuestion. `work-checkpoint` takes the session
   id from hook output, since Copilot has no scratchpad path.
@@ -163,10 +163,10 @@ plain-language section, followed by the full rationale and decision log.
 ## Cost
 
 The worklog costs almost nothing: one extra model turn per checkpoint. The
-ticket workflow uses 5–11 agents per ticket, measured at roughly 0.5–0.9M
-tokens and 9–24 minutes. Tickets run in parallel, so a batch takes about as
-long as its slowest ticket. A ticket with an up-to-date plan is skipped after
-intake.
+ticket workflow, before the digest step, was measured at roughly 0.5–0.9M
+tokens and 9–24 minutes per ticket; digest agents add to that in proportion
+to the ticket's sources. Tickets run in parallel, so a batch takes about as
+long as its slowest ticket.
 
 ## License
 
