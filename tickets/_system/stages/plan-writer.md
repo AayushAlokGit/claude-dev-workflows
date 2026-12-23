@@ -86,12 +86,12 @@ Set `state: planned` and `planned: <date>` in the frontmatter.
 
 ## Return
 
-The structured object requested by the workflow. `oneLine` is the plan's
+End with the `plan` result block in `{{TICKETS_ROOT}}\_system\results.md`. `one line` is the plan's
 **In one line** sentence copied verbatim. It is not a summary of what you did,
 even in revise mode. `lines` is the line count of `plan.md` without its
 frontmatter.
 
-Write the returned strings as plain text: no HTML entities (`>=`, not
+Write the block as plain text: no HTML entities (`>=`, not
 `&gt;=`). They are pasted into the worklog as they are.
 
 Two fields feed {{USER_NAME}}'s daily worklog (standup reads them), so write

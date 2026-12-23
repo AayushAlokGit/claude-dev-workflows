@@ -26,7 +26,7 @@ each ticket taught.
 | Part | Think of it as | Responsible for |
 | --- | --- | --- |
 | `/ticket-plan` | the **front desk** (the command you type) | picking tickets, starting the work, filing the results |
-| `ticket-plans.js` | the **conductor** | making each step happen in the right order, and running tickets and repos in parallel |
+| `/ticket-plan` step 3 | the **conductor** | starting each phase's agents (Agent tool) in the right order, tickets and repos in parallel; every agent may start helpers of its own |
 | **Gather** agent | the **collector** | fetching the ticket, listing every source file, deciding from type and size which ones get an agent of their own |
 | **Digest** agents | the **readers**, as many as gather decides | covering their sources completely, by whatever method they choose |
 | **Analyse** agent | the **briefer** | recalling past tickets, finding existing work, choosing which repos to research |
@@ -46,8 +46,12 @@ each ticket taught.
 you type /ticket-plan PROJ-1234
    front desk ── updates the clean copies ──► conductor starts
                                                 │
-      collector ── reads ticket, videos, and the MEMORY (past tickets, wiki)
-          │         decides: which repos, how deep
+      collector ── fetches the ticket, lists every file, decides who reads what
+          │
+      readers ── one per large file, at the same time, cover it completely
+          │
+      briefer ── the MEMORY (past tickets, wiki), existing work; which repos, how deep
+          │
       investigators ── one per repo, at the same time, gather evidence
           │
       writer ── plan.md, every claim labelled "seen" or "reasoned"
@@ -78,7 +82,7 @@ The rest of this document is the technical detail behind each part.
 /ticket-plan  (you run it)
   1. pick tickets        worklog + tracker, you confirm
   2. sync repo copies    once, before any agent starts
-  3. run the workflow ─────────► for EACH ticket, all at the same time:
+  3. run the phases ───────────► for EACH ticket, all at the same time:
                                    Gather    ticket, list sources, plan digests
                                    Digest    the planned agents, in parallel
                                    Analyse   past tickets, existing work, repos
@@ -157,7 +161,7 @@ slipped. Each step also prints a one-line report per ticket during the run.
   details (type, size) and **decides which sources get a digest agent of
   their own**; tiny ones it covers itself, small related ones share an agent.
   It does not say how a source is analysed: that is the digest agent's call.
-  The workflow checks in code that every source is assigned, and reports any
+  `ticket-check-sources.ps1` checks in code that every source is assigned, and reports any
   that is not.
 
 **1b. Digest — `stages\digest.md`**: the agents gather decided on run in
@@ -271,7 +275,7 @@ grow, and "size the fix to the ticket" holds it back. The balance:
     stages\            gather.md digest.md analyse.md research.md
                        plan-writer.md verify.md retro.md
     templates\         ticket.md plan.md
-    workflow\ticket-plans.js
+    results.md         the short result block each phase's agent ends with
     scripts\           ticket-research-trees.ps1
                        ticket-selfcheck.ps1 ticket-config.ps1
   PROJ-1234\           one folder per ticket (see below)
@@ -338,22 +342,21 @@ scripts and `/ticket-retro` are shared unchanged. Retro already runs inline and
 uses no Claude-only tool.
 
 `/ticket-plan` has a Copilot variant in `copilot\skills\ticket-plan\`, because
-Copilot has no Workflow tool and no AskUserQuestion. The variant makes the
-skill itself the orchestrator. It runs each stage as a Copilot **subagent**,
-using the same prompts `ticket-plans.js` builds and the same stage files. The
+Copilot has no AskUserQuestion and its subagents work differently. Like the
+Claude skill, it is itself the orchestrator and runs each stage as a
+**subagent**, with the same prompts and the same stage files. The
 stages and limits are unchanged: gather, the digest agents it plans, analyse, then one research agent per chosen repo, then the
-plan writer, then verify, then at most two revise ⇄ recheck rounds. The JS
-schemas (GATHER, DIGEST, ANALYSE, RESEARCH, PLAN, VERDICT) go to each subagent as a JSON block
-it must end with. The per-ticket result object has the same fields and
+plan writer, then verify, then at most two revise ⇄ recheck rounds. Each
+subagent ends with its phase's plain-text block from `_system\results.md`.
+The per-ticket result has the same fields and
 statuses (`planned` / `failed` with `stage`), so steps 4–5
 (INDEX, worklog, report) are identical. Ticket choice is asked in plain text.
-`ticket-plans.js` stays the reference: when it changes, update the variant to
-match.
+The Claude skill's step 3 is the reference: when it changes, update the
+variant to match.
 
 Unverified: whether Copilot runs the subagents truly in parallel. The skill
 asks for that, but sequential runs give the same plans, only slower. A
-subagent that returns no parseable JSON counts as a failed stage, as a
-`null` does in the JS.
+subagent that returns no result block counts as a failed stage.
 
 `ticket-selfcheck.ps1 -Target copilot` checks the `~\.copilot` skills,
 confirms the installed `ticket-plan` is the subagent variant, checks the
@@ -458,7 +461,7 @@ skipped, INDEX still grows but the wiki stays thin.
 ```
 powershell -NoProfile -ExecutionPolicy Bypass -File "{{TICKETS_ROOT}}\_system\scripts\ticket-selfcheck.ps1"
 ```
-It covers stage files, templates, the workflow script, both skills, the
+It covers stage files, templates, result blocks, scripts, both skills, the
 config file, ffmpeg, git, gh, the research trees, the Atlassian MCP config,
 leftover placeholders, the optional worklog link, and INDEX coverage.
 
@@ -516,6 +519,14 @@ Each line: what was chosen — why.
   earlier `skip` and `legacy` modes were dropped on 2026-12-23 as needless
   complexity for now. Choosing a ticket that already has a plan re-plans it;
   the backup and the kept hand edits protect your work.
+- **Phases run by the skill with the Agent tool, not the Workflow tool** —
+  adopted 2026-12-23. A test showed agents inside a workflow cannot start
+  agents of their own; agents started with the Agent tool can. The script's
+  one code check moved to `ticket-check-sources.ps1`.
+- **Plain result blocks, not JSON** — adopted 2026-12-23. Agents end with a
+  few `label: value` lines (`_system\results.md`), readable by you and by
+  the skill alike. The source check lists the ticket's files itself and
+  looks for each in gather's log, instead of trusting gather's own list.
 - **Intake split into gather → digest → analyse** — adopted 2026-12-23 after
   one intake agent holding a 28-min recording, its transcript and screenshots
   sampled the video (ISOFST2-14219, run 1). Gather decides from type and size

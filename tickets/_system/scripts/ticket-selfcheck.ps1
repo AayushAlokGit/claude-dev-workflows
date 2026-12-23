@@ -47,16 +47,26 @@ foreach ($s in 'gather', 'digest', 'analyse', 'research', 'plan-writer', 'verify
 foreach ($t in 'ticket', 'plan') {
   Check "template: $t" (Test-Path (Join-Path $System "templates\$t.md")) ''
 }
-Check "workflow script" (Test-Path (Join-Path $System 'workflow\ticket-plans.js')) 'workflow\ticket-plans.js'
-foreach ($s in 'ticket-research-trees.ps1', 'ticket-config.ps1') {
+# Every phase needs its result block in results.md.
+$results = Join-Path $System 'results.md'
+$rtxt = if (Test-Path $results) { [string](Get-Content $results -Raw -Encoding utf8) } else { '' }
+$noBlock = @('gather', 'digest', 'analyse', 'research', 'plan', 'verify' | Where-Object { $rtxt -notmatch "(?m)^## $_\s*$" })
+Check "results.md blocks" ($rtxt -and -not $noBlock.Count) $(if (-not $rtxt) { 'missing _system\results.md' } elseif ($noBlock.Count) { 'no block for: ' + ($noBlock -join ', ') } else { 'gather, digest, analyse, research, plan, verify' })
+foreach ($s in 'ticket-research-trees.ps1', 'ticket-config.ps1', 'ticket-check-sources.ps1') {
   Check "script: $s" (Test-Path (Join-Path $System "scripts\$s")) ''
 }
 
-# Every stage file the workflow names must exist - catches a rename on one side only.
-$js = Get-Content (Join-Path $System 'workflow\ticket-plans.js') -Raw -Encoding utf8
-$named = [regex]::Matches([string]$js, "STAGE\('([\w-]+)'\)") | ForEach-Object { $_.Groups[1].Value } | Sort-Object -Unique
-$missing = @($named | Where-Object { -not (Test-Path (Join-Path $System "stages\$_.md")) })
-Check "workflow -> stage files" ($named.Count -and -not $missing.Count) $(if ($missing.Count) { 'missing: ' + ($missing -join ', ') } else { ($named -join ', ') })
+# Every stage the ticket-plan skill names must exist - catches a rename on one side only.
+$planSkills = @()
+if ($Target -ne 'copilot') { $planSkills += Join-Path $HOME '.claude\skills\ticket-plan\SKILL.md' }
+if ($Target -ne 'claude')  { $planSkills += Join-Path $HOME '.copilot\skills\ticket-plan\SKILL.md' }
+foreach ($ps in $planSkills) {
+  if (-not (Test-Path $ps)) { continue }
+  $txt = [string](Get-Content $ps -Raw -Encoding utf8)
+  $named = @([regex]::Matches($txt, '<stage ([\w-]+)>') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -ne 'X' } | Sort-Object -Unique)
+  $missing = @($named | Where-Object { -not (Test-Path (Join-Path $System "stages\$_.md")) })
+  Check "skill -> stage files" ($named.Count -and -not $missing.Count) $(if ($missing.Count) { 'missing: ' + ($missing -join ', ') } else { "$ps : " + ($named -join ', ') })
+}
 
 # --- config ------------------------------------------------------------------
 # No repos list is fine: repos are then found on disk under the repos root.
@@ -81,9 +91,9 @@ foreach ($sd in $skillDirs) {
   }
 }
 if ($Target -ne 'claude') {
-  # Copilot has no Workflow tool: its ticket-plan must be the subagent variant.
+  # Copilot needs its own ticket-plan variant, not the Claude one.
   $cp = [string](Get-Content (Join-Path $Cop 'skills\ticket-plan\SKILL.md') -Raw -Encoding utf8)
-  $variant = $cp -match 'GitHub Copilot CLI' -and $cp -notmatch 'Call the Workflow tool'
+  $variant = $cp -match 'GitHub Copilot CLI' -and $cp -notmatch '## 3. Run the phases'
   Check "copilot ticket-plan variant" $variant $(if ($variant) { 'copilot\skills\ticket-plan' } else { 'installed copy is the Claude one - re-run install.ps1 -Target copilot' })
   $iraw = [string](Get-Content (Join-Path $Cop 'copilot-instructions.md') -Raw -Encoding utf8)
   $iok  = $iraw.Contains('<!-- claude-dev-workflows:begin -->') -and $iraw.Contains($Vault)

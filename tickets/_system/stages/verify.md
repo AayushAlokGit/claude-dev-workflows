@@ -82,5 +82,5 @@ line:
   ` — rechecked: clean`. Always name both counts: "1 still open" reads as a
   problem even when it is a minor one
 
-Return the structured object. Set `verdict: "revise"` if there is any `major`
-issue, otherwise `"pass"`.
+End with the `verify` result block in `{{TICKETS_ROOT}}\_system\results.md`. Set `verdict: revise` if there is any
+`major` issue, otherwise `pass`.

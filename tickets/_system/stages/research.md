@@ -113,4 +113,4 @@ _main @ <short sha> · branch <name or none> · depth <full|light>_
 
 ## Return
 
-The structured object requested by the workflow.
+End with the `research` result block in `{{TICKETS_ROOT}}\_system\results.md`.

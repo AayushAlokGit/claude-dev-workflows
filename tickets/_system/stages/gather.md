@@ -75,14 +75,13 @@ From those details alone, decide for each source whether it needs an agent
 of its own. You choose; how a source is analysed is left to the agent that
 analyses it. For example:
 
-- Tiny sources: cover them yourself in `research\digests\gather.md` and list
-  them in `coveredByGather`.
+- Tiny sources: cover them yourself in `research\digests\gather.md`.
 - Related small sources: one shared digest agent.
 - A large source (a long recording, a big document): its own agent. A
   recording and its transcript go to the same agent.
 
-Every source must be in `coveredByGather` or a digest; the workflow checks it.
-Give each digest a short `id` and a `goal`: what to capture for this ticket.
+Every file must get an owner in the log (step 7); a script checks it.
+Give each digest agent a short `id` and a `goal`: what to capture for this ticket.
 
 ## 7. Start the log in `research\context.md`
 
@@ -96,9 +95,9 @@ section, one short line per source:
 - <path> (<type>, <size>) → <gather | agent `<id>`>
 ```
 
-Add a line for anything in `problems`. Stage 1c writes the rest of the file.
+Add a line for each problem. Stage 1c writes the rest of the file.
 
 ## Return
 
-The structured object requested by the workflow. Put any source you could not
-obtain or open in `problems`, with the reason. Never skip a source silently.
+End with the `gather` result block in `<vault>\_system\results.md`. Put any source you could not
+obtain or open under `problems`, with the reason. Never skip a source silently.

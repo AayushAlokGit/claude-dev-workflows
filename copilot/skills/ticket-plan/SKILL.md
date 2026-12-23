@@ -10,10 +10,10 @@ research across the relevant repos, then `plan.md`, then a skeptical
 verification pass. The heavy lifting runs in **subagents**, one pipeline per
 ticket, all tickets in parallel. You are the orchestrator.
 
-This is the Copilot variant of the skill. Claude Code runs the same pipeline
-from `{{TICKETS_ROOT}}\_system\workflow\ticket-plans.js`; that file is the
-reference for the orchestration below, and the stage files it names are
-shared. If the two ever disagree, the JS file wins.
+This is the Copilot variant of the skill. The Claude Code skill
+(`skills\ticket-plan\SKILL.md`, step 3) runs the same phases with the same
+stage files and result blocks (`{{TICKETS_ROOT}}\_system\results.md`); it is
+the reference. If the two ever disagree, the Claude skill wins.
 
 Arguments: `$ARGUMENTS`
 
@@ -62,299 +62,173 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\tic
 This fetches every git repo under `{{REPOS_ROOT}}` (or only those in `repos`
 in `{{WORK_ROOT}}\workflows.config.json`, if that list is set) and points
 `{{RESEARCH_ROOT}}\<repo>` at `origin/main`. Its last line is `REPOS: [...]`,
-the repos research can use: put it in the analyse prompt, and in place of
-`<REPOS>` in the ANALYSE schema below. It runs once here, not per
+the repos research can use: put it in the analyse prompt in step 3. It runs once here, not per
 ticket, because parallel agents would otherwise fetch the same repo
 concurrently. If a repo prints `FAILED`, tell the user and continue. Research
 on that repo will read a stale tree, so say so.
 
-## 3. Run the pipeline with subagents
+## 3. Run the phases with subagents
 
 Say roughly what it will cost before starting: per ticket, gather, the digest
-subagents it decides on (none to a few), analyse, one
-research per repo (usually 1–3), plan, verify, and up to two revise+recheck
-pairs. Before the digest stage existed that was about 0.5–0.9M tokens and
-10–25 minutes; digests add to it in proportion to the sources.
+agents it decides on (none to a few), analyse, one research per repo (usually
+1–3), plan, verify, up to two revise+recheck pairs, plus any helpers those
+agents start themselves. Earlier runs took about 0.5–0.9M tokens and 10–25
+minutes per ticket.
 
-### How to run a stage
+You run the phases yourself: every phase is one **subagent** (your task /
+subagent tool, general-purpose agent type), started with a fresh context and
+the exact prompt below. You do none of the phase work yourself: do not read the tickets, the
+code or the stage files on an agent's behalf, and do not edit `plan.md`.
 
-Every stage is one **subagent** (your task / subagent tool, general-purpose
-agent type), started with a fresh context and the exact prompt given below.
-You do none of the stage work yourself: do not read the tickets, the code or
-the stage files on a subagent's behalf, and do not edit `plan.md`.
+### How to start an agent
 
-Append this to every stage prompt, with the stage's schema from the
-"Return schemas" section filled in:
-
-> When you are done, end your reply with exactly one fenced ```json block
-> holding an object that matches this schema, and nothing after it:
-> `<schema>`
-
-Take the result from that last ```json block. If the subagent failed, or its
-block is missing or does not parse, that stage **failed** (`null` below).
-Never fill a result in yourself.
-
-**Parallelism.** Run independent subagents at the same time — start them
-together (in one turn, or as background agents) rather than one after
-another: all tickets' gathers at once; then each ticket's digests at once; then every research subagent of every
-ticket at once. Each ticket then moves through plan → verify → revise ⇄
-recheck on its own, without waiting for the other tickets. If your tools can
-only run one subagent at a time, run them in that order anyway; the results
-are the same, only slower.
-
-Below, `<head>` is these three lines, with `<date>` today's `YYYY-MM-DD`:
+General-purpose agent type, in the background where your tools allow, and
+the prompt given below for its phase. End **every** prompt with these lines, `<phase>`
+being gather, digest, analyse, research, plan or verify:
 
 ```
-Ticket <KEY>. Today is <date>. Ticket folder: {{TICKETS_ROOT}}\<KEY>\
+If your tools let you start helper agents, you may use them for any part of
+the work too big for your own context; give each a precise task and name each
+helper in your output files.
+End your final reply with the "<phase>" result block from
+<vault>\_system\results.md, and nothing after it.
 ```
 
-and `<stage X>` is `{{TICKETS_ROOT}}\_system\stages\X.md`.
+Read the result from that block. If the agent failed, or the block is
+missing, the agent **failed** (`null` below). Never fill a result in
+yourself.
 
-**Phase reports.** At the end of each stage, tell the user one short line per
-ticket, and keep the lines for the ticket's `reports`:
-`<KEY> gather: <mode>, <n> sources, <n> digest agents`,
-`<KEY> digest: <done>/<n> done, <all sources covered | n gaps>`,
-`<KEY> analyse: <kind>, <n> repos (<name> <depth>, ...), <n> recall hits`,
-`<KEY> research: <done>/<n> done (<repo> <confidence>, ...)`,
-`<KEY> plan: <lines> lines, <confidence> confidence, <n> blockers`,
-`<KEY> verify: <verdict>, <claims> claims, <n> majors found, <n> revision rounds`.
+**Parallel:** start independent agents in the same turn: every ticket's gather
+at once; then each ticket's digests together; each ticket's research agents
+together. A ticket moves on as soon as its own agents are back; it does not
+wait for other tickets. If your tools can only run one subagent at a time, run them in this order
+anyway; the results are the same, only slower.
 
-### Stage 1a — Gather (per ticket)
+`<head>` below is: `Ticket <KEY>. Today is <date>. Ticket folder: <vault>\<KEY>\`
+and `<stage X>` is `<vault>\_system\stages\X.md`.
 
-Prompt:
+**Phase reports:** when a phase ends, tell the user one short line per ticket
+and keep it for step 5:
+`<KEY> gather: <mode>, <n> sources, <n> digest agents[, <n> not assigned]` ·
+`<KEY> digest: <done>/<n> done, <all sources covered | n gaps>` ·
+`<KEY> analyse: <kind>, <n> repos (<name> <depth>, ...), <n> recall hits` ·
+`<KEY> research: <done>/<n> done (<repo> <confidence>, ...)` ·
+`<KEY> plan: <lines> lines, <confidence> confidence, <n> blockers` ·
+`<KEY> verify: <verdict>, <claims> claims, <n> majors found[, <n> revision rounds]`
+
+### Context gathering
+
+**Gather.** Prompt: `<head>` / `Read and follow <stage gather>.` Result
+block `gather`. `null` → ticket failed at `gather`. Then check in code that
+every file in the ticket folder got an owner in gather's log:
+
 ```
-<head>
-Read and follow <stage gather>.
+powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\ticket-check-sources.ps1" -Ticket "<vault>\<KEY>"
 ```
-Schema: GATHER. `null` → result `{key, status: "failed", stage: "gather"}`.
-Stop this ticket.
 
-**Check yourself, from the result,** that every path in `sources` is in
-`coveredByGather` or in some digest's `sources`. `problems` starts as its
-`problems`; add `<path>: not given to any digest` for each one that is not.
+`problems` = gather's `problems` plus every line the check printed other than
+`OK: ...`.
 
-### Stage 1b — Digest (per digest in `gather.digests`, all in parallel)
+**Digest**, one agent per line in gather's `agents`, all at once. Prompt:
 
-Prompt for each digest `d`:
 ```
 <head>
-Digest id: <d.id>
+Digest id: <id>
 Sources:
-- <source>
-Recording/transcript pairs: <source> <-> <pairedWith>; ...   (only for its sources that have pairedWith)
-Goal: <d.goal>
+- <each source>
+Goal: <goal>
 
 Read and follow <stage digest>.
 ```
-Schema: DIGEST. If it returns `null`, run it once more. Still `null` → add
-`digest <id> failed twice: <sources> not analysed` to `problems`. Otherwise
-add each of its `gaps` as `digest <id>: <gap>`.
 
-`<digest files>` = `research\digests\gather.md` if `coveredByGather` is not
-empty, plus `research\digests\<id>.md` for each digest that returned.
-`<log lines>` = `` `<id>`: <its report> `` per digest (`failed twice` if it never returned).
+Result block `digest`. A `null` digest is started once more; still `null` →
+add `digest <id> failed twice: <sources> not analysed` to `problems`. Add each
+of its gaps as `digest <id>: <gap>`. Log lines: `` `<id>`: <report> `` (or
+`failed twice`). Digest files: `research\digests\gather.md` if it exists,
+plus `research\digests\<id>.md` per digest that returned.
 
-### Stage 1c — Analyse (per ticket)
+**Analyse.** Prompt:
 
-Prompt:
 ```
 <head>
-Mode: <gather.mode>
+Mode: <mode>
 Related tickets:
-- <each of gather.related, or "none">
+- <each of related, or none>
 Digest files:
-- <each digest file, or "none (no sources)">
+- <each, or none (no sources)>
 Digest log lines:
-- <each of log lines, or "none">
+- <each, or none>
 Coverage problems:
-- <each of problems, or "none">
-Available repos: <the REPOS list from step 2, comma-separated>.
+- <each of problems, or none>
+Available repos: <REPOS from step 2, comma-separated>.
 
 Read and follow <stage analyse>.
 ```
-Schema: ANALYSE. `null` → result `{key, status: "failed", stage: "analyse"}`.
-Stop this ticket.
 
-Below, `intake` = `{mode, title, jiraStatus}` from gather plus the analyse
-result, and `sourcesReviewed` = the number of `gather.sources`.
+Result block `analyse`. `null` → ticket failed at `analyse`. A repo name not in
+REPOS counts as a problem: report it and drop that repo.
 
-### Stage 2 — Research (per repo in `intake.repos`, all in parallel)
+### Research, one agent per repo in `repos`, all at once
 
-Prompt for each repo `r`:
 ```
 <head>
-Repo: <r.name>
-Depth: <r.depth or "full">
-Ticket branch: <r.branch or "none">
+Repo: <name>
+Depth: <depth>
+Ticket branch: <branch or none>
 Focus questions:
-- <question 1>
-- <question 2>
+- <each question>
 
 Read and follow <stage research>.
 ```
-Schema: RESEARCH.
 
-Keep the ones that returned. `missing` = repos whose research failed (tell
-the user "`<KEY>`: research failed for ..."). If `intake.repos` was not empty
-and **none** returned → result `{key, status: "failed", stage: "research"}`.
-Stop this ticket. An empty `intake.repos` is fine (investigation only).
+Result block `research`. `missing` = repos whose agent returned `null`. If `repos`
+was not empty and none returned → ticket failed at `research`.
 
-### Stage 3 — Plan
+### Plan
 
-Prompt:
 ```
 <head>
-Mode: <intake.mode>
-Researched: research\<repo>.md, research\<repo>.md   (or: no repos (investigation only))
-Research FAILED for: <missing> - list this under Open questions.   (only this line if missing is not empty)
-Sources NOT fully covered (see research\context.md, Coverage) - list this under Open questions:   (only if problems is not empty)
+Mode: <mode>
+Researched: research\<repo>.md, ...   (or: no repos (investigation only))
+Research FAILED for: <missing> - list this under Open questions.   (only if missing)
+Sources NOT fully covered (see research\context.md, Coverage) - list this under Open questions:   (only if problems)
 - <each of problems>
 
 Read and follow <stage plan-writer>.
 ```
-Schema: PLAN. `null` → result `{key, status: "failed", stage: "plan"}`. Stop
-this ticket.
 
-### Stage 4 — Verify, then revise ⇄ recheck (at most 2 rounds)
+Result block `plan`. `null` → ticket failed at `plan`. Otherwise `final` = it.
 
-`<branches>` = `name: branch` for each intake repo that has a branch, joined
-with `; `, or `none`. `<issue list>` = the verdict's issues, numbered:
-```
-1. [major] <claim>
-   Finding: <finding>
-```
+### Verify, then revise ⇄ recheck (at most 2 rounds)
 
-Verify prompt:
-```
-<head>
-Mode: verify
-Plan: {{TICKETS_ROOT}}\<KEY>\plan.md
-Ticket branches: <branches>
+`<branches>` = `name: branch` for each repo with a branch, joined by `; `, or
+`none`. `<issues>` = the verdict's issues numbered as
+`1. [major] <claim>` / `   Finding: <finding>`.
 
-Read and follow <stage verify>.
-```
-Schema: VERDICT. Call its result `first`; set `latest = first`,
-`final = plan`, `rounds = 0`.
+1. Verify (result block `verify`): `<head>` / `Mode: verify` /
+   `Plan: <vault>\<KEY>\plan.md` / `Ticket branches: <branches>` /
+   `Read and follow <stage verify>.` Call it `first`; `latest = first`.
+2. While `latest` is `revise` and fewer than 2 rounds ran:
+   - Revise (result block `plan`): `<head>` / `Mode: revise` /
+     `The verifier found these problems in plan.md:` / `<issues of latest>` /
+     ``Read and follow <stage plan-writer> (revise mode). Afterwards append " - revised <date>" to the frontmatter `verified:` line.``
+     `null` → stop looping; otherwise `final` = it.
+   - Recheck (result block `verify`), which becomes the new `latest`: `<head>` /
+     `Mode: recheck` / `Plan: ...` / `Ticket branches: <branches>` /
+     `Earlier findings the revision was meant to fix:` / `<issues of the previous latest>` /
+     `Read and follow <stage verify> (recheck mode).`
 
-While `latest` is not null, `latest.verdict == "revise"` and `rounds < 2`:
+A fix can introduce a new error, which is why every revision is rechecked.
+`unresolved` = the `major` issues in `latest`. Verdict: `not run` if `first`
+is `null`, `unresolved` if any remain, else `pass`.
 
-1. `rounds += 1`. Revise prompt (schema PLAN):
-   ```
-   <head>
-   Mode: revise
-   The verifier found these problems in plan.md:
-   <issue list of latest>
-
-   Read and follow <stage plan-writer> (revise mode). Afterwards append " - revised <date>" to the frontmatter `verified:` line.
-   ```
-   If it returns `null`, stop looping. Otherwise `final = ` its result.
-2. Recheck prompt (schema VERDICT); its result becomes the new `latest`:
-   ```
-   <head>
-   Mode: recheck
-   Plan: {{TICKETS_ROOT}}\<KEY>\plan.md
-   Ticket branches: <branches>
-   Earlier findings the revision was meant to fix:
-   <issue list of the previous latest>
-
-   Read and follow <stage verify> (recheck mode).
-   ```
-
-A revision can introduce new errors, which is why every revise is rechecked.
-Whatever is still wrong after two rounds is reported, never hidden.
-
-`unresolved` = the `major` issues in `latest` (none if `latest` is null).
-
-Result for the ticket:
-```
-{ key, status: "planned", mode: intake.mode, title: intake.title,
-  jiraStatus: intake.jiraStatus, kind: intake.kind, summary: intake.summary,
-  repos: ["<name> (<depth or full>)", ...],
-  oneLine, lines, confidence, openQuestions (or []), nextStep, blockers (or [])   <- all from final
-  verdict: first is null ? "not run" : unresolved not empty ? "unresolved" : "pass",
-  claimsChecked: first ? first.claimsChecked : 0,
-  majorFound: number of major issues in first (0 if null),
-  revisionRounds: rounds,
-  unresolved: ["<claim> - <finding>", ...],
-  recall: intake.recall or [], sourcesReviewed, attachmentProblems: problems,
-  reports: the ticket's phase-report lines }
-```
-
-A ticket with no result at all is `{key, status: "failed", stage: "unknown"}`.
-
-### Return schemas
-
-Pass these to the subagents verbatim (as JSON Schema).
-
-GATHER:
-```json
-{"type":"object","required":["mode","title","sources","coveredByGather","digests"],"properties":{
- "mode":{"type":"string","enum":["new","refresh"],"description":"refresh = plan.md existed and was backed up to plan.prev.md"},
- "title":{"type":"string"},"jiraStatus":{"type":"string"},
- "related":{"type":"array","items":{"type":"string"},"description":"parent, sub-tasks and linked tickets: KEY - title - status - plan: yes/no - how it relates"},
- "sources":{"type":"array","description":"every source: jira-attachments, inputs (recursive), loom links","items":{"type":"object","required":["path","kind"],"properties":{
-   "path":{"type":"string","description":"relative to the ticket folder, e.g. inputs/walkthrough.mp4, or loom:<url>"},
-   "kind":{"type":"string","enum":["image","video","audio","document","text","loom","other"]},
-   "sizeBytes":{"type":"integer"},
-   "pairedWith":{"type":"string","description":"the transcript of this recording, or the recording of this transcript"}}}},
- "coveredByGather":{"type":"array","items":{"type":"string"},"description":"tiny sources gather digested itself into research/digests/gather.md"},
- "digests":{"type":"array","items":{"type":"object","required":["id","sources","goal"],"properties":{
-   "id":{"type":"string"},"sources":{"type":"array","items":{"type":"string"}},
-   "goal":{"type":"string"}}}},
- "problems":{"type":"array","items":{"type":"string"}}}}
-```
-
-DIGEST:
-```json
-{"type":"object","required":["covered","gaps","report"],"properties":{
- "covered":{"type":"array","items":{"type":"string"}},
- "gaps":{"type":"array","items":{"type":"string"}},
- "report":{"type":"string","description":"one short line for the context log: how the sources were analysed, and the result"}}}
-```
-
-ANALYSE:
-```json
-{"type":"object","required":["kind","summary","repos"],"properties":{
- "kind":{"type":"string","enum":["bug","feature","chore","investigation"]},
- "summary":{"type":"string"},
- "recall":{"type":"array","items":{"type":"string"}},
- "repos":{"type":"array","items":{"type":"object","required":["name","depth","why","questions"],"properties":{
-   "name":{"type":"string","enum":<REPOS>},
-   "depth":{"type":"string","enum":["full","light"],"description":"full = the problem lives here; light = sibling/parity check only"},
-   "why":{"type":"string"},"branch":{"type":"string"},
-   "questions":{"type":"array","items":{"type":"string"}}}}}}}
-```
-
-RESEARCH:
-```json
-{"type":"object","required":["structuralCause","keyFiles","confidence"],"properties":{
- "structuralCause":{"type":"string"},
- "keyFiles":{"type":"array","items":{"type":"string"}},
- "siblings":{"type":"array","items":{"type":"string"}},
- "openQuestions":{"type":"array","items":{"type":"string"}},
- "confidence":{"type":"string","enum":["high","medium","low"]}}}
-```
-
-PLAN:
-```json
-{"type":"object","required":["oneLine","lines","confidence","nextStep","blockers"],"properties":{
- "oneLine":{"type":"string","description":"The plan's In one line sentence, verbatim - never a summary of your edits"},
- "lines":{"type":"integer","description":"Line count of plan.md excluding frontmatter"},
- "confidence":{"type":"string","enum":["high","medium","low"]},
- "openQuestions":{"type":"array","items":{"type":"string"}},
- "nextStep":{"type":"string","description":"The single next action for the engineer, from the Recommendation - becomes a worklog TODO"},
- "blockers":{"type":"array","description":"Open questions that block something - each becomes a worklog BLOCKER. Empty if none block.","items":{"type":"object","required":["waitingOn","question","blocks"],"properties":{
-   "waitingOn":{"type":"string"},"question":{"type":"string"},"blocks":{"type":"string"}}}}}}
-```
-
-VERDICT:
-```json
-{"type":"object","required":["verdict","claimsChecked","issues"],"properties":{
- "verdict":{"type":"string","enum":["pass","revise"]},
- "claimsChecked":{"type":"integer"},
- "issues":{"type":"array","items":{"type":"object","required":["severity","claim","finding"],"properties":{
-   "severity":{"type":"string","enum":["major","minor"]},"claim":{"type":"string"},"finding":{"type":"string"}}}}}}
-```
+**Result per ticket**, used in steps 4–5: `status: planned` with mode, title,
+jiraStatus, kind, summary, repos (`<name> (<depth>)`), and from `final`:
+oneLine, lines, confidence, openQuestions, nextStep, blockers; plus verdict,
+claimsChecked and majorFound (from `first`), revisionRounds, unresolved
+(`<claim> - <finding>`), recall, `attachmentProblems` = `problems`, and the
+ticket's phase-report lines. A ticket that failed is `status: failed` with
+its stage.
 
 ## 4. Record the results
 
@@ -417,6 +291,6 @@ at a time.
 
 If something went wrong or was awkward (a bad repo choice, a plan too long, a
 verifier that rubber-stamped, a skipped attachment, a subagent that returned
-no JSON), add one dated line to `<vault>\IMPROVEMENTS.md` describing what
+no result block), add one dated line to `<vault>\IMPROVEMENTS.md` describing what
 actually happened, and a row to its Runs table. Note that the run was on
 Copilot CLI. Do not redesign on a single data point.

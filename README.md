@@ -118,8 +118,8 @@ both tools, so a day can mix Claude and Copilot sessions.
   marked block in `~\.copilot\copilot-instructions.md` explains "record this
   session", "note that X" and read-only Atlassian use.
 - `copilot\skills\` holds Copilot variants. `ticket-plan` runs the same
-  pipeline as `ticket-plans.js` (gather → digest → analyse → research → plan → verify → revise ⇄
-  recheck) with Copilot subagents instead of the Workflow tool, and asks in
+  phases as the Claude skill (gather → digest → analyse → research → plan → verify → revise ⇄
+  recheck) with Copilot subagents, and asks in
   plain text instead of AskUserQuestion. `work-checkpoint` takes the session
   id from hook output, since Copilot has no scratchpad path.
 - The hooks detect Copilot (`COPILOT_CLI=1`) and answer in the shape it

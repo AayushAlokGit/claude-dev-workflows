@@ -41,7 +41,7 @@ the prefix, or not at all. Search however makes sense: the key in its
 variants, the ticket's distinctive words, recent commits on the files it
 concerns. Report what you found and how you looked. If work exists, the
 ticket's real state is there, not on the default branch: set that repo's
-`branch` in the return value.
+`branch` in your result block.
 
 ## 4. Write `research\context.md`
 
@@ -88,5 +88,5 @@ bug", the primary repo still gets `full`: confirming that takes evidence.
 
 ## Return
 
-The structured object requested by the workflow. Keep `summary` to 2–3
+End with the `analyse` result block in `<vault>\_system\results.md`. Keep `summary` to 2–3
 sentences a PM would understand.

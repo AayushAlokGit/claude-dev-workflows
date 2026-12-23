@@ -22,7 +22,7 @@ original.
 
 ## Return
 
-`covered`: what you fully covered. `gaps`: anything you could not cover, and
-why. Never report a gap as covered. `report`: one short line for the log:
+End with the `digest` result block in `{{TICKETS_ROOT}}\_system\results.md`. `gaps`: anything you could not
+cover, and why. Never report a gap as covered. `report`: one short line for the log:
 how you analysed the sources and the result (e.g. "frames at each scene
 change + transcript; all covered").
