@@ -128,7 +128,7 @@ Digest id: <id>
 Sources:
 - <each source>
 Analyse every source completely, not only what bears on the ticket.
-Focus, for the "For this ticket" section only: <focus>
+Focus areas relevant for the ticket: <focus>
 
 Read and follow <stage digest>.
 ```
