@@ -15,7 +15,7 @@ status: <tracker status>
 related:
 - <KEY> <title> (<status>, plan: <yes | no>): <how it relates>
 agents:
-- <id>: <source path>, <source path> | goal: <what to capture for this ticket>
+- <id>: <source path>, <source path> | focus: <what matters most for this ticket>
 problems:
 - <a source that could not be obtained or opened, and why>
 ```

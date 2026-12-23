@@ -81,7 +81,9 @@ analyses it. For example:
   recording and its transcript go to the same agent.
 
 Every file must get an owner in the log (step 7); a script checks it.
-Give each digest agent a short `id` and a `goal`: what to capture for this ticket.
+Give each digest agent a short `id` and a `focus`: what matters most in its
+sources for this ticket. The focus only shapes the digest's "for this ticket"
+section; the agent still analyses its sources completely.
 
 ## 7. Start the log in `research\context.md`
 

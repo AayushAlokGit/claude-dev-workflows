@@ -127,7 +127,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "<vault>\_system\scripts\tic
 Digest id: <id>
 Sources:
 - <each source>
-Goal: <goal>
+Focus: <focus>
 
 Read and follow <stage digest>.
 ```

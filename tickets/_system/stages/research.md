@@ -18,7 +18,8 @@ knowing as a candidate ticket, and do not investigate it.
 
 Read first:
 - `<vault>\<KEY>\ticket.md` — the problem, verbatim
-- `<vault>\<KEY>\research\context.md` — prior work, recall hits, branches, what the attachments show
+- `<vault>\<KEY>\research\context.md` — prior work, recall hits, branches, what the sources show; and
+  the full digests it links (`research\digests\*.md`) whenever you need more detail than the summary
 - your repo's section of `<vault>\_wiki\repos.md`
 - the **team rules** that section names, if any: the parts that bear on what
   the ticket touches. Research against them, and note in your write-up where
